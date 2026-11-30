@@ -20,7 +20,7 @@
 | `pnpm build` | PASS | Next.js 16.4.6 Turbopack production build hoàn tất sau khi cấp quyền mạng/local process cần thiết |
 | `pnpm build:offline` | PASS | 0 Backend request trong build với mock Backend local của script |
 | `pnpm exec next build --webpack` | PASS | Kiểm tra bổ sung sau lỗi sandbox/Turbopack ở lần chạy đầu; không thay thế kết quả `pnpm build` chính thức |
-| CI trên PR | NOT RUN | Chưa push/chưa mở PR ở thời điểm lập báo cáo |
+| CI trên Draft PR #63 | FAIL (baseline tests) | Install, TypeScript, ESLint, navigation, production build và offline build PASS; bước Automated tests FAIL cùng nhóm lỗi baseline đã tái hiện local |
 
 ## Kiểm kê screenshot
 
