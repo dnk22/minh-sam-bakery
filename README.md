@@ -1,51 +1,185 @@
 # Minh Sâm Bakery
 
-Next.js App Router application for the public Minh Sâm Bakery experience and the internal CMS workspace.
+Ứng dụng web đặt bánh và quản trị cửa hàng Minh Sâm, xây dựng bằng Next.js App Router. Landing và CMS nằm trong cùng một repository và cùng một ứng dụng Next.js; Backend API là dịch vụ riêng.
 
-## Routes
+## Chức năng
 
-- `/`: public landing page and catalog experience.
-- `/cms/login`: public CMS sign-in page.
-- `/cms`, `/cms/products`, `/cms/categories`, `/cms/orders`, `/cms/quotations`, and `/cms/settings/*`: server-protected CMS routes.
-- `/api/cms/auth/login`, `/api/cms/auth/refresh`, `/api/cms/auth/logout`, and `/api/cms/auth/me`: same-origin authentication BFF endpoints.
+- **Landing:** trang chủ, danh mục, tìm kiếm, chi tiết sản phẩm và biến thể, giỏ hàng chọn từng sản phẩm, mua ngay, checkout, nhận tại cửa hàng hoặc giao hàng, thanh toán tại cửa hàng hoặc chuyển khoản QR, tải chứng từ chuyển khoản, tin tức và giới thiệu.
+- **CMS:** dashboard và báo cáo, danh mục, sản phẩm, bài viết, banner, theme, đơn hàng, QR thanh toán, thông báo, tài khoản, vai trò, cấu hình hệ thống và cài đặt.
+- **Phạm vi chưa hoàn thiện:** route báo giá hiện là placeholder, chưa có nghiệp vụ Backend. Không suy ra quyền truy cập tài nguyên chỉ từ menu vai trò.
 
-The CMS placeholders do not implement business CRUD yet.
+## Đường dẫn chính
 
-## Environment
+| Landing | CMS |
+| --- | --- |
+| `/` — Trang chủ | `/cms/login` — Đăng nhập |
+| `/danh-muc` — Danh mục | `/cms` — Dashboard |
+| `/danh-muc/[categorySlug]` — Sản phẩm theo danh mục | `/cms/categories`, `/cms/products` |
+| `/danh-muc/[categorySlug]/[productSlug]` — Chi tiết | `/cms/posts`, `/cms/banners`, `/cms/themes` |
+| `/tim-kiem` — Tìm kiếm | `/cms/orders/pending`, `/cms/orders/delivery`, `/cms/orders/completed`, `/cms/orders/history` |
+| `/don-hang` — Giỏ hàng | `/cms/qr-payment`, `/cms/notifications` |
+| `/thanh-toan` — Checkout | `/cms/users`, `/cms/roles` |
+| `/tin-tuc`, `/tin-tuc/[slug]` | `/cms/system-configs`, `/cms/settings` |
+| `/ve-minh-sam` — Giới thiệu | |
+
+## Technology stack
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Framework | Next.js 16.4.6, React 19.3.0 |
+| Ngôn ngữ và styling | TypeScript, Tailwind CSS v4, CSS Modules |
+| State | Zustand, TanStack Query |
+| Forms và validation | React Hook Form, Zod |
+| UI và dữ liệu | Radix UI, TanStack Table, Tiptap, Recharts |
+| Package manager | pnpm — xem `packageManager` trong [package.json](package.json) |
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    Customer[Khách hàng] --> Landing[Next.js Landing]
+    Staff[Nhân viên] --> CMS[Next.js CMS]
+    Landing --> Server[Next.js server / Route Handlers]
+    CMS --> Server
+    Server --> BE[Backend API riêng]
+```
+
+Các request server-side sử dụng Backend transport chung. Browser sử dụng các Route Handler cùng origin cho các nghiệp vụ BFF tương ứng. Database và storage thuộc phạm vi Backend, không được cài đặt bởi repository này.
+
+### Authentication và bảo mật
+
+CMS sử dụng BFF cùng origin và cookie HttpOnly cho access/refresh token; cookie có SameSite=Lax, Path=/ và Secure ở production. Protected Server Components xác minh tài khoản qua Backend. Luồng refresh thực hiện rotation có giới hạn; Web Locks hỗ trợ phối hợp giữa tab khi khả dụng, không bảo đảm đồng bộ giữa các server instance. Không lưu token trong process-global state hoặc chuyển token Backend sang browser JavaScript.
+
+Các auth handler thay đổi trạng thái kiểm tra Origin, JSON, validation, no-store và redirect nội bộ an toàn. Logout xóa cookie cục bộ kể cả khi chưa xác nhận được revoke từ Backend. Backend phải thực thi quyền truy cập tài nguyên; ẩn menu không thay thế RBAC. Không dùng mock account hay bypass production. Xem thêm [security audit](docs/cms-security-audit.md) và [session recovery](docs/cms-session-recovery.md); các tài liệu này có thể phản ánh từng giai đoạn triển khai.
+
+## Quick start
+
+### 1. Chuẩn bị môi trường
+
+- Git.
+- Node.js 22 (phiên bản CI đang khai báo); kiểm tra tương thích với package manager trước khi cài.
+- pnpm theo trường `packageManager` trong package.json (hiện khai báo 12.23.0).
+- Backend API khả dụng; tài khoản CMS hợp lệ do quản trị viên cấp nếu cần sử dụng CMS.
+
+**Lưu ý:** CI hiện cài pnpm 11.18.0 và chạy install với `--no-frozen-lockfile`, chưa đồng nhất với package.json. Không tự thay đổi lockfile hoặc phiên bản công cụ để bỏ qua lỗi; cần thống nhất toolchain trong PR kỹ thuật riêng.
+
+### 2. Clone và cài dependencies
+
+```bash
+git clone https://github.com/dnk22/minh-sam-bakery.git
+cd minh-sam-bakery
+pnpm install --frozen-lockfile
+```
+
+Nếu lockfile không đồng bộ, xác minh phiên bản pnpm và thay đổi dependencies trước. Chỉ dùng `pnpm install --no-frozen-lockfile` khi chủ động cập nhật lockfile hoặc tái hiện cấu hình CI hiện hành; review diff trước khi commit.
+
+### 3. Cấu hình môi trường
 
 ```bash
 cp .env.example .env.local
+```
+
+Trên Windows PowerShell có thể dùng `Copy-Item .env.example .env.local`.
+
+| Biến | Mục đích |
+| --- | --- |
+| `BACKEND_BASE_URL` | Origin Backend dùng server-side, theo [.env.example](.env.example). |
+
+Dùng Backend phù hợp với môi trường đang chạy. Auth production và tạo đơn yêu cầu HTTPS ở Backend. Không thêm tiền tố NEXT_PUBLIC_, không commit credentials, token hoặc file .env.local. Tránh thực hiện đơn thử hay thay đổi dữ liệu trên Backend production.
+
+### 4. Khởi chạy
+
+```bash
 pnpm dev
 ```
 
-`BACKEND_BASE_URL` is server-only and is shared by the public catalog client and CMS authentication client. Production authentication refuses a non-HTTPS backend origin. Do not expose this variable through a `NEXT_PUBLIC_` alias and do not add credentials to environment files.
+- Landing: http://localhost:3000
+- CMS: http://localhost:3000/cms/login
 
-## CMS authentication
+Nếu port 3000 đã được sử dụng, xem địa chỉ thực tế trong terminal.
 
-The browser submits credentials only to the same-origin Next.js BFF. The BFF validates the Backend envelope and stores access and rotating refresh credentials in CMS-specific HttpOnly cookies. Cookies use `SameSite=Lax`, `Path=/`, and `Secure` in production. The access cookie follows the validated Backend `expiresIn` duration; the undocumented refresh lifetime is intentionally represented by a browser-session cookie.
+## Scripts và kiểm tra
 
-CMS client code follows one explicit dependency path: presentation components call feature hooks, hooks call the Auth browser API, and that API uses the same-origin CMS client under `/api/cms`. Route Handlers call the server-only Auth API, which uses the shared Backend transport in `src/lib/api`. Browser modules never receive Backend tokens or origins. Login uses React Hook Form with a shared server-safe Zod schema; the login Route Handler parses the same schema independently.
+| Lệnh | Mục đích |
+| --- | --- |
+| `pnpm dev` | Development server |
+| `pnpm typecheck` | Next.js type generation và TypeScript |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Các test TypeScript trong tests/ |
+| `pnpm test:auth`, `pnpm test:orders`, `pnpm test:landing-checkout` | Ví dụ test theo module; xem package.json để biết đầy đủ |
+| `pnpm validate:navigation` | Kiểm tra navigation |
+| `pnpm build` | Production build |
+| `pnpm build:offline` | Kiểm tra build khi Backend không khả dụng |
+| `pnpm start` | Chạy bản production đã build |
 
-Protected Server Components validate the access token against `/api/v1/auth/me`. An expired or nearly expired access credential redirects through `/cms/session-refresh`, which always performs one bounded rotation attempt instead of accepting a merely successful `/me` check. The Route Handler replaces both tokens together and preserves the rotated pair if post-refresh user verification is temporarily unavailable. Browser Web Locks serialize refresh attempts across tabs where supported; the flow never uses process-global token storage. In serverless environments, coordination is limited to tabs in the same browser profile. Strong cross-instance guarantees still depend on the Backend making refresh rotation atomic or idempotent.
-
-State-changing auth handlers enforce same-origin `Origin` checks, JSON content types, server-side input validation, no-store responses, and safe local `/cms` redirects. Logout refreshes an expired access credential at most once before requesting Backend revocation, then always clears local cookies. If revocation cannot be confirmed, the UI reports local-only logout. Backend rate-limit behavior is not documented, so this application maps HTTP 429 without claiming independent brute-force protection.
-
-The current Phase 2 access policy admits any Backend-authenticated `ACTIVE` account. Resource-specific RBAC remains a later CMS phase and must also be enforced by the corresponding Backend operations—not by menu visibility.
-
-## Public catalog API
-
-The public catalog, product detail pages, and global search use Backend data only. Product detail pages share one priced-product presentation; there is no editorial product or quotation fallback. The category page uses the category-specific GET API; `/tim-kiem` uses the public filter API. Category metadata is loaded with bounded pagination.
-
-The public Landing now includes a selectable cart (/don-hang), Buy Now intent, and a standalone checkout form (/thanh-toan). These pages display provisional product prices from catalog snapshots and do not submit orders. Real order creation and payment remain disabled until the public create-order contract supports quantities, variants, fulfillment, and correct totals. Old quotation and mock-checkout drawers are removed from the Landing; CMS quotation routes are unaffected.
-
-## Validation
+Trước khi mở PR thay đổi code:
 
 ```bash
-pnpm test:auth
-pnpm exec tsc --noEmit
+pnpm typecheck
 pnpm lint
+pnpm test
 pnpm validate:navigation
 pnpm build
+pnpm build:offline
 ```
 
-The auth tests use mocked responses and cover shared Backend transport, query/body/header serialization, public cache options, authenticated no-store requests, network/timeout/abort behavior, CMS browser errors, Zod validation, near-expiry policy, refresh error decisions, redirect safety, CSRF checks, profile narrowing, and cookie flags. Live authentication requires credentials explicitly supplied in the developer environment; no mock user or production bypass exists.
+Các test tự động không thay thế kiểm thử nghiệp vụ E2E trên môi trường có Backend. CI được định nghĩa tại [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+## Cấu trúc source code
+
+```text
+src/
+├── app/           # App Router, route groups, API Route Handlers
+│   ├── (landing)/ # Trang công khai
+│   ├── (cms)/     # Trang quản trị
+│   └── api/       # BFF CMS và public
+├── cms/           # Features, components, hooks, config, providers
+├── landing/       # Features, components, hooks, lib, styles
+├── lib/           # Backend transport, contracts, banner logic
+├── shared/        # Thành phần dùng chung
+├── article/       # Nghiệp vụ và layout bài viết
+├── theme/         # Theme engine
+└── proxy.ts       # Next.js proxy
+tests/             # Automated tests
+scripts/           # Validation / build utilities
+docs/              # Tài liệu
+```
+
+### Phát triển và bảo trì
+
+- Đọc [AGENTS.md](AGENTS.md) và tài liệu Next.js đi kèm phiên bản đang cài trước khi sửa code.
+- Tổ chức theo feature; component phụ trách UI, hook phụ trách React workflow, API adapter phụ trách endpoint/mapping, schema phụ trách validation, utility giữ pure.
+- Tái sử dụng shared components khi phù hợp. Shared code không import ngược feature; tránh duplicate HTTP client và state.
+- Khi thêm/sửa route hoặc module, kiểm tra navigation, contract, validation, loading/error state và test tương ứng.
+- Khi xóa chức năng, kiểm tra route, menu, imports, API, cache/query keys, tests và tài liệu liên quan trước khi xóa. Không xóa dữ liệu Backend nếu chưa có quy trình và quyền phù hợp.
+- Cập nhật tài liệu cùng PR khi hành vi nghiệp vụ hoặc cách cài đặt thay đổi.
+
+## Production deployment
+
+Không bắt buộc Vercel. Với môi trường Node.js tương thích, cấu hình biến môi trường, cài dependencies và thực hiện:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Đây là quy trình Next.js server tiêu chuẩn, không phải xác nhận đã kiểm thử trên mọi hosting. Cấu hình HTTPS, domain, reverse proxy nếu cần, logging, restart/health monitoring và rollback theo hạ tầng thực tế. Không sử dụng static export thay cho server nếu chưa thiết kế lại các Route Handler và authentication. Dùng storage lâu dài cho ảnh ở Backend; không dựa vào filesystem tạm thời của hosting.
+
+Môi trường tham khảo hiện tại: [Landing](https://minh-sam-bakery.vercel.app/) và [CMS](https://minh-sam-bakery.vercel.app/cms/login). URL có thể thay đổi khi chuyển hosting.
+
+## Documentation
+
+Xem [Documentation index](docs/README.md) để biết tài liệu hiện có và kế hoạch CMS User Guide, Landing User Guide, E2E Business Workflow Guide, Developer Guide. Các hướng dẫn chưa hoàn thành được đánh dấu rõ, không coi là đã bàn giao.
+
+## Troubleshooting
+
+| Hiện tượng | Kiểm tra |
+| --- | --- |
+| Không chạy được install/build | Node.js, pnpm, lockfile, output TypeScript/ESLint |
+| Không gọi được API | BACKEND_BASE_URL, HTTPS, tình trạng Backend và server logs |
+| Không đăng nhập được CMS | Tài khoản hợp lệ, cookie, Backend auth; không bypass bảo mật |
+| Ảnh không hiển thị | URL ảnh gốc, HTTP status, storage Backend và cache; fallback không khôi phục file đã mất |
+| QR không khả dụng | Cấu hình QR và trạng thái API; kiểm tra lại phương thức nhận bánh |
+| Đơn hàng chưa rõ kết quả | Đối chiếu đơn trong CMS/Backend trước khi gửi lại để tránh đơn trùng |
+
+Khi báo lỗi, ghi lại môi trường, route, bước tái hiện, HTTP status và log đã loại bỏ thông tin nhạy cảm.
