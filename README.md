@@ -6,7 +6,7 @@
 
 - **Landing:** trang chủ, danh mục, tìm kiếm, chi tiết sản phẩm và biến thể, giỏ hàng chọn từng sản phẩm, mua ngay, checkout, nhận tại cửa hàng hoặc giao hàng, thanh toán tại cửa hàng hoặc chuyển khoản QR, tải chứng từ chuyển khoản, tin tức và giới thiệu.
 - **CMS:** dashboard và báo cáo, danh mục, sản phẩm, bài viết, banner, theme, đơn hàng, QR thanh toán, thông báo, tài khoản, vai trò, cấu hình hệ thống và cài đặt.
-- **Phạm vi chưa hoàn thiện:** route báo giá hiện là placeholder, chưa có nghiệp vụ Backend. Không suy ra quyền truy cập tài nguyên chỉ từ menu vai trò.
+- **Phân quyền:** không suy ra quyền truy cập tài nguyên chỉ từ menu vai trò; Backend phải kiểm tra quyền theo resource và action.
 
 ## Đường dẫn chính
 
