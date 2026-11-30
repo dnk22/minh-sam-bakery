@@ -11,7 +11,7 @@ Markdown trong repository là nguồn tài liệu chính. DOCX/PDF có thể đ�
 | CMS User Guide | Dashboard, danh mục, sản phẩm, đơn hàng, nội dung, theme, QR, tài khoản và cấu hình | Chưa soạn |
 | Landing User Guide | Tìm kiếm, sản phẩm, giỏ hàng, đặt hàng, thanh toán | Chưa soạn |
 | E2E Business Workflow Guide | CMS → Landing → Backend → CMS, xử lý ngoại lệ và checklist vận hành | Chưa soạn |
-| Developer Guide | Cài đặt, kiến trúc, thêm/sửa/xóa chức năng, API, bảo trì, triển khai độc lập nền tảng | Chưa soạn |
+| [Developer Guide](developer/README.md) | Cài đặt, kiến trúc, thêm/sửa/xóa chức năng, API, bảo trì, triển khai độc lập nền tảng | Đã soạn V1; chờ kiểm thử môi trường thực tế |
 
 Quick Start đã có tại [README](../README.md). Không tạo liên kết đến file chưa tồn tại.
 
