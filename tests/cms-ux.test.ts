@@ -80,10 +80,12 @@ test("settings retain sub-routes and sidebar while appearance and display are co
   assert.match(legacy, /redirect\("\/cms\/settings\/display"\)/);
   assert.match(display, /<CmsAppearanceControls \/>/);
   assert.match(settingsShell, /cms-settings-nav/);
+  assert.match(settingsShell, /settingsNavigation\.length > 1 \? \(\s*<CmsSelect/);
   assert.match(settingsShell, /cms-settings-mobile-select/);
   assert.match(settingsShell, /href: "\/cms\/settings\/display"/);
   assert.match(css, /\.cms-settings-body/);
   assert.match(css, /\.cms-settings-mobile-select/);
+  assert.match(css, /\.cms-settings-body > aside\s*\{\s*display: none;/);
 });
 
 test("notification bulk actions remain side-by-side on mobile", () => {
