@@ -20,13 +20,15 @@ export function SettingsShell({ children }: { children: ReactNode }) {
       <div className="cms-page-heading"><h1>Cài đặt</h1><p>Quản lý giao diện và bố cục hiển thị riêng cho khu vực CMS.</p></div>
       <div className="cms-settings-divider" />
       <div className="cms-settings-shell">
-        <CmsSelect
-          aria-label="Chọn nhóm cài đặt"
-          containerClassName="cms-settings-mobile-select"
-          options={settingsNavigation.map((item) => ({ label: item.title, value: item.href }))}
-          value={pathname}
-          onValueChange={(next) => router.push(next)}
-        />
+        {settingsNavigation.length > 1 ? (
+          <CmsSelect
+            aria-label="Chọn nhóm cài đặt"
+            containerClassName="cms-settings-mobile-select"
+            options={settingsNavigation.map((item) => ({ label: item.title, value: item.href }))}
+            value={pathname}
+            onValueChange={(next) => router.push(next)}
+          />
+        ) : null}
         <div className="cms-settings-body">
           <aside>
             <nav aria-label="Điều hướng cài đặt" className="cms-settings-nav">
