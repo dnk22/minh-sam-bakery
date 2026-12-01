@@ -8,6 +8,8 @@
   --cms-popover-foreground: oklch(0.129 0.042 264.695);
   --cms-primary: oklch(0.208 0.042 265.755);
   --cms-primary-foreground: oklch(0.984 0.003 247.858);
+  --cms-badge-background: oklch(0.208 0.042 265.755);
+  --cms-badge-foreground: oklch(0.984 0.003 247.858);
   --cms-secondary: oklch(0.968 0.007 247.896);
   --cms-secondary-foreground: oklch(0.208 0.042 265.755);
   --cms-muted: oklch(0.968 0.007 247.896);
@@ -53,6 +55,8 @@
   --cms-popover-foreground: oklch(0.984 0.003 247.858);
   --cms-primary: oklch(0.929 0.013 255.508);
   --cms-primary-foreground: oklch(0.208 0.042 265.755);
+  --cms-badge-background: oklch(0.929 0.013 255.508);
+  --cms-badge-foreground: oklch(0.208 0.042 265.755);
   --cms-secondary: oklch(0.279 0.041 260.031);
   --cms-secondary-foreground: oklch(0.984 0.003 247.858);
   --cms-muted: oklch(0.279 0.041 260.031);
@@ -75,6 +79,8 @@
   --cms-popover-foreground: oklch(0.984 0.003 247.858);
   --cms-primary: oklch(0.929 0.013 255.508);
   --cms-primary-foreground: oklch(0.208 0.042 265.755);
+  --cms-badge-background: oklch(0.929 0.013 255.508);
+  --cms-badge-foreground: oklch(0.208 0.042 265.755);
   --cms-secondary: oklch(0.279 0.041 260.031);
   --cms-secondary-foreground: oklch(0.984 0.003 247.858);
   --cms-muted: oklch(0.279 0.041 260.031);
@@ -98,6 +104,8 @@
     --cms-popover-foreground: oklch(0.984 0.003 247.858);
     --cms-primary: oklch(0.929 0.013 255.508);
     --cms-primary-foreground: oklch(0.208 0.042 265.755);
+    --cms-badge-background: oklch(0.929 0.013 255.508);
+    --cms-badge-foreground: oklch(0.208 0.042 265.755);
     --cms-secondary: oklch(0.279 0.041 260.031);
     --cms-secondary-foreground: oklch(0.984 0.003 247.858);
     --cms-muted: oklch(0.279 0.041 260.031);
@@ -120,6 +128,8 @@
     --cms-popover-foreground: oklch(0.984 0.003 247.858);
     --cms-primary: oklch(0.929 0.013 255.508);
     --cms-primary-foreground: oklch(0.208 0.042 265.755);
+    --cms-badge-background: oklch(0.929 0.013 255.508);
+    --cms-badge-foreground: oklch(0.208 0.042 265.755);
     --cms-secondary: oklch(0.279 0.041 260.031);
     --cms-secondary-foreground: oklch(0.984 0.003 247.858);
     --cms-muted: oklch(0.279 0.041 260.031);
@@ -143,6 +153,8 @@
   --cms-popover-foreground: oklch(0.129 0.042 264.695);
   --cms-primary: oklch(0.208 0.042 265.755);
   --cms-primary-foreground: oklch(0.984 0.003 247.858);
+  --cms-badge-background: oklch(0.208 0.042 265.755);
+  --cms-badge-foreground: oklch(0.984 0.003 247.858);
   --cms-secondary: oklch(0.968 0.007 247.896);
   --cms-secondary-foreground: oklch(0.208 0.042 265.755);
   --cms-muted: oklch(0.968 0.007 247.896);
