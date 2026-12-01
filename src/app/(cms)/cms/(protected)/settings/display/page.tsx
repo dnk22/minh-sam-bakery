@@ -4,7 +4,7 @@ import { ContentSection } from "@/cms/features/settings/content-section";
 export default function CmsDisplayPage() {
   return (
     <ContentSection
-      description="Tùy chỉnh chế độ sáng/tối, kiểu sidebar, bố cục và hướng hiển thị của khu vực CMS."
+      description="Tùy chỉnh chế độ sáng/tối, màu giao diện, kiểu sidebar, bố cục và hướng hiển thị của khu vực CMS."
       title="Giao diện & hiển thị"
     >
       <CmsAppearanceControls />
