@@ -1,0 +1,274 @@
+/* CMS color presets layer: imported after cms.css. The "default" (Slate)
+   choice intentionally has no rules here. Neutral surfaces and semantic
+   status colors are not part of this layer. */
+:root[data-cms-color-theme="amber"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #B45309;
+  --cms-primary-foreground: #FFFFFF;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
+  --cms-accent: #FDECC8;
+  --cms-accent-foreground: #92400E;
+  --cms-ring: #B45309;
+  --cms-sidebar: #FCF5E9;
+  --cms-header-background: #FFFCF6;
+  --cms-sidebar-border: #EDE0CA;
+  --cms-header-border: #EDE0CA;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="blue"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #2563EB;
+  --cms-primary-foreground: #FFFFFF;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
+  --cms-accent: #DBEAFE;
+  --cms-accent-foreground: #1D4ED8;
+  --cms-ring: #2563EB;
+  --cms-sidebar: #EFF5FF;
+  --cms-header-background: #F7FAFF;
+  --cms-sidebar-border: #D6E3F6;
+  --cms-header-border: #D6E3F6;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="emerald"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #047857;
+  --cms-primary-foreground: #FFFFFF;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
+  --cms-accent: #D1FAE5;
+  --cms-accent-foreground: #065F46;
+  --cms-ring: #047857;
+  --cms-sidebar: #EDF7F2;
+  --cms-header-background: #F6FBF8;
+  --cms-sidebar-border: #D4E7DC;
+  --cms-header-border: #D4E7DC;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="violet"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #7C3AED;
+  --cms-primary-foreground: #FFFFFF;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
+  --cms-accent: #EDE9FE;
+  --cms-accent-foreground: #6D28D9;
+  --cms-ring: #7C3AED;
+  --cms-sidebar: #F4F0FC;
+  --cms-header-background: #FAF8FF;
+  --cms-sidebar-border: #E3DAF4;
+  --cms-header-border: #E3DAF4;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="burgundy"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #881337;
+  --cms-primary-foreground: #FFFFFF;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
+  --cms-accent: #FCE1E8;
+  --cms-accent-foreground: #881337;
+  --cms-ring: #881337;
+  --cms-sidebar: #FAEFF2;
+  --cms-header-background: #FDF7F9;
+  --cms-sidebar-border: #EDD9DF;
+  --cms-header-border: #EDD9DF;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="amber"][data-cms-theme="dark"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #FBBF24;
+  --cms-primary-foreground: #0F172A;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+  --cms-accent: #48351C;
+  --cms-accent-foreground: #FDE68A;
+  --cms-ring: #FBBF24;
+  --cms-sidebar: #2C2319;
+  --cms-header-background: #30271C;
+  --cms-sidebar-border: #493B2C;
+  --cms-header-border: #493B2C;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="blue"][data-cms-theme="dark"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #60A5FA;
+  --cms-primary-foreground: #0F172A;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+  --cms-accent: #203C61;
+  --cms-accent-foreground: #BFDBFE;
+  --cms-ring: #60A5FA;
+  --cms-sidebar: #111F35;
+  --cms-header-background: #142238;
+  --cms-sidebar-border: #263B55;
+  --cms-header-border: #263B55;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="emerald"][data-cms-theme="dark"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #34D399;
+  --cms-primary-foreground: #0F172A;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+  --cms-accent: #194638;
+  --cms-accent-foreground: #A7F3D0;
+  --cms-ring: #34D399;
+  --cms-sidebar: #102922;
+  --cms-header-background: #132E27;
+  --cms-sidebar-border: #29483E;
+  --cms-header-border: #29483E;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="violet"][data-cms-theme="dark"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #A78BFA;
+  --cms-primary-foreground: #0F172A;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+  --cms-accent: #392B56;
+  --cms-accent-foreground: #DDD6FE;
+  --cms-ring: #A78BFA;
+  --cms-sidebar: #221B35;
+  --cms-header-background: #261F3A;
+  --cms-sidebar-border: #423552;
+  --cms-header-border: #423552;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+:root[data-cms-color-theme="burgundy"][data-cms-theme="dark"] :where(.cms-root, .cms-portal) {
+  --cms-primary: #FB7185;
+  --cms-primary-foreground: #0F172A;
+  --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+  --cms-accent: #492638;
+  --cms-accent-foreground: #FECDD3;
+  --cms-ring: #FB7185;
+  --cms-sidebar: #2D1B25;
+  --cms-header-background: #311F29;
+  --cms-sidebar-border: #49303D;
+  --cms-header-border: #49303D;
+  --cms-header-avatar-background: var(--cms-accent);
+  --cms-header-avatar-foreground: var(--cms-accent-foreground);
+  --cms-settings-active-background: var(--cms-accent);
+  --cms-settings-active-foreground: var(--cms-accent-foreground);
+  --cms-control-accent: var(--cms-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-cms-color-theme="amber"][data-cms-theme="system"] :where(.cms-root, .cms-portal) {
+    --cms-primary: #FBBF24;
+    --cms-primary-foreground: #0F172A;
+    --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+    --cms-accent: #48351C;
+    --cms-accent-foreground: #FDE68A;
+    --cms-ring: #FBBF24;
+    --cms-sidebar: #2C2319;
+    --cms-header-background: #30271C;
+    --cms-sidebar-border: #493B2C;
+    --cms-header-border: #493B2C;
+    --cms-header-avatar-background: var(--cms-accent);
+    --cms-header-avatar-foreground: var(--cms-accent-foreground);
+    --cms-settings-active-background: var(--cms-accent);
+    --cms-settings-active-foreground: var(--cms-accent-foreground);
+    --cms-control-accent: var(--cms-primary);
+  }
+
+  :root[data-cms-color-theme="blue"][data-cms-theme="system"] :where(.cms-root, .cms-portal) {
+    --cms-primary: #60A5FA;
+    --cms-primary-foreground: #0F172A;
+    --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+    --cms-accent: #203C61;
+    --cms-accent-foreground: #BFDBFE;
+    --cms-ring: #60A5FA;
+    --cms-sidebar: #111F35;
+    --cms-header-background: #142238;
+    --cms-sidebar-border: #263B55;
+    --cms-header-border: #263B55;
+    --cms-header-avatar-background: var(--cms-accent);
+    --cms-header-avatar-foreground: var(--cms-accent-foreground);
+    --cms-settings-active-background: var(--cms-accent);
+    --cms-settings-active-foreground: var(--cms-accent-foreground);
+    --cms-control-accent: var(--cms-primary);
+  }
+
+  :root[data-cms-color-theme="emerald"][data-cms-theme="system"] :where(.cms-root, .cms-portal) {
+    --cms-primary: #34D399;
+    --cms-primary-foreground: #0F172A;
+    --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+    --cms-accent: #194638;
+    --cms-accent-foreground: #A7F3D0;
+    --cms-ring: #34D399;
+    --cms-sidebar: #102922;
+    --cms-header-background: #132E27;
+    --cms-sidebar-border: #29483E;
+    --cms-header-border: #29483E;
+    --cms-header-avatar-background: var(--cms-accent);
+    --cms-header-avatar-foreground: var(--cms-accent-foreground);
+    --cms-settings-active-background: var(--cms-accent);
+    --cms-settings-active-foreground: var(--cms-accent-foreground);
+    --cms-control-accent: var(--cms-primary);
+  }
+
+  :root[data-cms-color-theme="violet"][data-cms-theme="system"] :where(.cms-root, .cms-portal) {
+    --cms-primary: #A78BFA;
+    --cms-primary-foreground: #0F172A;
+    --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+    --cms-accent: #392B56;
+    --cms-accent-foreground: #DDD6FE;
+    --cms-ring: #A78BFA;
+    --cms-sidebar: #221B35;
+    --cms-header-background: #261F3A;
+    --cms-sidebar-border: #423552;
+    --cms-header-border: #423552;
+    --cms-header-avatar-background: var(--cms-accent);
+    --cms-header-avatar-foreground: var(--cms-accent-foreground);
+    --cms-settings-active-background: var(--cms-accent);
+    --cms-settings-active-foreground: var(--cms-accent-foreground);
+    --cms-control-accent: var(--cms-primary);
+  }
+
+  :root[data-cms-color-theme="burgundy"][data-cms-theme="system"] :where(.cms-root, .cms-portal) {
+    --cms-primary: #FB7185;
+    --cms-primary-foreground: #0F172A;
+    --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, white);
+    --cms-accent: #492638;
+    --cms-accent-foreground: #FECDD3;
+    --cms-ring: #FB7185;
+    --cms-sidebar: #2D1B25;
+    --cms-header-background: #311F29;
+    --cms-sidebar-border: #49303D;
+    --cms-header-border: #49303D;
+    --cms-header-avatar-background: var(--cms-accent);
+    --cms-header-avatar-foreground: var(--cms-accent-foreground);
+    --cms-settings-active-background: var(--cms-accent);
+    --cms-settings-active-foreground: var(--cms-accent-foreground);
+    --cms-control-accent: var(--cms-primary);
+  }
+}
