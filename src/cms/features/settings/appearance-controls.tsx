@@ -26,6 +26,9 @@ import {
   type CmsTheme,
 } from "@/cms/context/cms-preferences";
 
+import { DEFAULT_CMS_COLOR_THEME } from "@/cms/theme/color-theme-presets";
+import { ColorThemePicker } from "./components/color-theme-picker/color-theme-picker";
+
 type OptionsProps = {
   showTheme?: boolean;
   showLayout?: boolean;
@@ -52,6 +55,16 @@ export function CmsAppearanceControls({ showTheme = true, showLayout = true, sho
             ]}
             value={preferences.theme}
           />
+        </PreferenceSection>
+      ) : null}
+
+      {showTheme ? (
+        <PreferenceSection
+          changed={preferences.colorTheme !== DEFAULT_CMS_COLOR_THEME}
+          onReset={preferences.resetColorTheme}
+          title="Màu giao diện"
+        >
+          <ColorThemePicker value={preferences.colorTheme} onValueChange={preferences.setColorTheme} />
         </PreferenceSection>
       ) : null}
 

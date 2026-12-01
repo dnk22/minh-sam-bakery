@@ -8,6 +8,8 @@
   --cms-popover-foreground: oklch(0.129 0.042 264.695);
   --cms-primary: oklch(0.208 0.042 265.755);
   --cms-primary-foreground: oklch(0.984 0.003 247.858);
+  --cms-badge-background: oklch(0.208 0.042 265.755);
+  --cms-badge-foreground: oklch(0.984 0.003 247.858);
   --cms-secondary: oklch(0.968 0.007 247.896);
   --cms-secondary-foreground: oklch(0.208 0.042 265.755);
   --cms-muted: oklch(0.968 0.007 247.896);
@@ -22,6 +24,14 @@
   --cms-sidebar-foreground: var(--cms-foreground);
   --cms-sidebar-accent: var(--cms-accent);
   --cms-sidebar-accent-foreground: var(--cms-accent-foreground);
+  --cms-sidebar-border: var(--cms-border);
+  --cms-header-background: var(--cms-background);
+  --cms-header-foreground: var(--cms-foreground);
+  --cms-header-border: var(--cms-border);
+  --cms-header-avatar-background: var(--cms-muted);
+  --cms-header-avatar-foreground: var(--cms-foreground);
+  --cms-settings-active-background: var(--cms-muted);
+  --cms-settings-active-foreground: var(--cms-foreground);
   color: var(--cms-foreground);
   font-family:
     Inter,
@@ -45,6 +55,8 @@
   --cms-popover-foreground: oklch(0.984 0.003 247.858);
   --cms-primary: oklch(0.929 0.013 255.508);
   --cms-primary-foreground: oklch(0.208 0.042 265.755);
+  --cms-badge-background: oklch(0.929 0.013 255.508);
+  --cms-badge-foreground: oklch(0.208 0.042 265.755);
   --cms-secondary: oklch(0.279 0.041 260.031);
   --cms-secondary-foreground: oklch(0.984 0.003 247.858);
   --cms-muted: oklch(0.279 0.041 260.031);
@@ -67,6 +79,8 @@
   --cms-popover-foreground: oklch(0.984 0.003 247.858);
   --cms-primary: oklch(0.929 0.013 255.508);
   --cms-primary-foreground: oklch(0.208 0.042 265.755);
+  --cms-badge-background: oklch(0.929 0.013 255.508);
+  --cms-badge-foreground: oklch(0.208 0.042 265.755);
   --cms-secondary: oklch(0.279 0.041 260.031);
   --cms-secondary-foreground: oklch(0.984 0.003 247.858);
   --cms-muted: oklch(0.279 0.041 260.031);
@@ -90,6 +104,8 @@
     --cms-popover-foreground: oklch(0.984 0.003 247.858);
     --cms-primary: oklch(0.929 0.013 255.508);
     --cms-primary-foreground: oklch(0.208 0.042 265.755);
+    --cms-badge-background: oklch(0.929 0.013 255.508);
+    --cms-badge-foreground: oklch(0.208 0.042 265.755);
     --cms-secondary: oklch(0.279 0.041 260.031);
     --cms-secondary-foreground: oklch(0.984 0.003 247.858);
     --cms-muted: oklch(0.279 0.041 260.031);
@@ -112,6 +128,8 @@
     --cms-popover-foreground: oklch(0.984 0.003 247.858);
     --cms-primary: oklch(0.929 0.013 255.508);
     --cms-primary-foreground: oklch(0.208 0.042 265.755);
+    --cms-badge-background: oklch(0.929 0.013 255.508);
+    --cms-badge-foreground: oklch(0.208 0.042 265.755);
     --cms-secondary: oklch(0.279 0.041 260.031);
     --cms-secondary-foreground: oklch(0.984 0.003 247.858);
     --cms-muted: oklch(0.279 0.041 260.031);
@@ -135,6 +153,8 @@
   --cms-popover-foreground: oklch(0.129 0.042 264.695);
   --cms-primary: oklch(0.208 0.042 265.755);
   --cms-primary-foreground: oklch(0.984 0.003 247.858);
+  --cms-badge-background: oklch(0.208 0.042 265.755);
+  --cms-badge-foreground: oklch(0.984 0.003 247.858);
   --cms-secondary: oklch(0.968 0.007 247.896);
   --cms-secondary-foreground: oklch(0.208 0.042 265.755);
   --cms-muted: oklch(0.968 0.007 247.896);
@@ -280,7 +300,7 @@ body:has(.cms-root) {
 .cms-root[data-sidebar-variant="floating"] .cms-sidebar {
   margin: 0.5rem;
   height: calc(100svh - 1rem);
-  border: 1px solid var(--cms-border);
+  border: 1px solid var(--cms-sidebar-border);
   border-radius: calc(var(--cms-radius) + 0.25rem);
   box-shadow: 0 8px 24px
     color-mix(in oklab, var(--cms-foreground) 10%, transparent);
@@ -296,7 +316,7 @@ body:has(.cms-root) {
   min-width: 0;
   flex-direction: column;
   overflow: hidden;
-  border-inline-end: 1px solid var(--cms-border);
+  border-inline-end: 1px solid var(--cms-sidebar-border);
   background: var(--cms-sidebar);
   color: var(--cms-sidebar-foreground);
   transition:
@@ -330,7 +350,7 @@ body:has(.cms-root) {
   min-height: 4rem;
   align-items: center;
   padding: 0.625rem;
-  border-block-end: 1px solid var(--cms-border);
+  border-block-end: 1px solid var(--cms-sidebar-border);
 }
 
 .cms-brand {
@@ -456,7 +476,7 @@ body:has(.cms-root) {
   display: grid;
   margin: 0.2rem 0 0.25rem 1.15rem;
   padding-inline-start: 0.75rem;
-  border-inline-start: 1px solid var(--cms-border);
+  border-inline-start: 1px solid var(--cms-sidebar-border);
 }
 .cms-nav-sub-link {
   padding: 0.45rem 0.625rem;
@@ -480,7 +500,7 @@ body:has(.cms-root) {
   align-items: center;
   gap: 0.6rem;
   padding: 0.65rem 0.75rem;
-  border-block-start: 1px solid var(--cms-border);
+  border-block-start: 1px solid var(--cms-sidebar-border);
   color: var(--cms-muted-foreground);
 }
 .cms-sidebar-footer-mark {
@@ -510,7 +530,7 @@ body:has(.cms-root) {
   background: transparent;
 }
 .cms-sidebar-rail:hover {
-  background: color-mix(in oklab, var(--cms-border) 70%, transparent);
+  background: color-mix(in oklab, var(--cms-sidebar-border) 70%, transparent);
 }
 
 .cms-root[data-sidebar-layout="icon"]
@@ -552,13 +572,14 @@ body:has(.cms-root) {
   top: 0;
   z-index: 30;
   height: 4rem;
-  background: color-mix(in oklab, var(--cms-background) 88%, transparent);
+  background: color-mix(in oklab, var(--cms-header-background) 88%, transparent);
+  color: var(--cms-header-foreground);
   backdrop-filter: blur(12px);
   transition: box-shadow 160ms ease;
 }
 .cms-header[data-scrolled] {
   box-shadow:
-    0 1px 0 var(--cms-border),
+    0 1px 0 var(--cms-header-border),
     0 8px 18px color-mix(in oklab, var(--cms-foreground) 5%, transparent);
 }
 .cms-header-inner {
@@ -571,7 +592,7 @@ body:has(.cms-root) {
 .cms-header-separator {
   width: 1px;
   height: 1.5rem;
-  background: var(--cms-border);
+  background: var(--cms-header-border);
 }
 .cms-header-context {
   display: flex;
@@ -708,7 +729,7 @@ body:has(.cms-root) {
   color: var(--cms-primary-foreground);
 }
 .cms-button--default:hover {
-  background: color-mix(in oklab, var(--cms-primary) 88%, transparent);
+  background: var(--cms-primary-hover, color-mix(in oklab, var(--cms-primary) 88%, transparent));
 }
 .cms-button--destructive {
   background: var(--cms-destructive);
@@ -737,7 +758,8 @@ body:has(.cms-root) {
   border-radius: 999px;
 }
 .cms-avatar-button {
-  background: var(--cms-muted);
+  background: var(--cms-header-avatar-background);
+  color: var(--cms-header-avatar-foreground);
 }
 .cms-avatar-fallback {
   display: grid;
@@ -1125,7 +1147,8 @@ body:has(.cms-root) {
 }
 .cms-settings-nav-link:hover,
 .cms-settings-nav-link[data-active] {
-  background: var(--cms-muted);
+  background: var(--cms-settings-active-background);
+  color: var(--cms-settings-active-foreground);
 }
 .cms-settings-nav-link[data-active] {
   font-weight: 600;
@@ -1318,7 +1341,7 @@ body:has(.cms-root) {
     flex-direction: column;
     overflow: hidden;
   }
-  .cms-settings-nav {
+  .cms-settings-body > aside {
     display: none;
   }
   .cms-settings-mobile-select {

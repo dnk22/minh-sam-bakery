@@ -1,0 +1,62 @@
+.root {
+  display: grid;
+  gap: 0.65rem;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+.option {
+  --swatch: var(--swatch-light);
+  --swatch-text: #fff;
+  display: grid;
+  width: 2.875rem;
+  height: 2.875rem;
+  flex: none;
+  place-items: center;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  outline: none;
+}
+.swatch {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--swatch);
+  color: var(--swatch-text);
+}
+.option[data-state="checked"] {
+  border-color: var(--swatch);
+}
+.option:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.indicator {
+  display: grid;
+  place-items: center;
+}
+.caption {
+  margin: 0;
+  color: var(--cms-muted-foreground);
+  font-size: 0.8125rem;
+}
+.caption strong {
+  color: var(--cms-foreground);
+}
+:global(:root[data-cms-theme="dark"]) .option {
+  --swatch: var(--swatch-dark);
+  --swatch-text: #0f172a;
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root[data-cms-theme="system"]) .option {
+    --swatch: var(--swatch-dark);
+    --swatch-text: #0f172a;
+  }
+}

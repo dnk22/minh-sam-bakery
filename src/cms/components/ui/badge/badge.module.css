@@ -10,8 +10,8 @@
 }
 
 .default {
-  background: var(--cms-primary);
-  color: var(--cms-primary-foreground);
+  background: var(--cms-badge-background, var(--cms-primary));
+  color: var(--cms-badge-foreground, var(--cms-primary-foreground));
 }
 
 .secondary {
