@@ -8,13 +8,24 @@ import {
   type ReactNode,
 } from "react";
 
-export type CmsTheme = "light" | "dark" | "system";
+import {
+  CMS_COLOR_THEME_STORAGE_KEY,
+  CMS_THEME_STORAGE_KEY,
+  DEFAULT_CMS_COLOR_THEME,
+  normalizeCmsColorTheme,
+  normalizeCmsThemeMode,
+  type CmsColorTheme,
+  type CmsThemeMode,
+} from "@/cms/theme/color-theme-presets";
+
+export type CmsTheme = CmsThemeMode;
 export type CmsSidebarVariant = "inset" | "floating" | "sidebar";
 export type CmsSidebarLayout = "default" | "icon" | "offcanvas";
 export type CmsDirection = "ltr" | "rtl";
 
 const STORAGE_KEYS = {
-  theme: "minhsam-cms-theme",
+  theme: CMS_THEME_STORAGE_KEY,
+  colorTheme: CMS_COLOR_THEME_STORAGE_KEY,
   variant: "minhsam-cms-sidebar-variant",
   layout: "minhsam-cms-sidebar-collapsible",
   direction: "minhsam-cms-direction",
@@ -22,6 +33,7 @@ const STORAGE_KEYS = {
 
 const defaults = {
   theme: "system" as CmsTheme,
+  colorTheme: DEFAULT_CMS_COLOR_THEME,
   variant: "inset" as CmsSidebarVariant,
   layout: "default" as CmsSidebarLayout,
   direction: "ltr" as CmsDirection,
@@ -30,6 +42,9 @@ const defaults = {
 type CmsPreferencesContextValue = {
   theme: CmsTheme;
   setTheme: (value: CmsTheme) => void;
+  colorTheme: CmsColorTheme;
+  setColorTheme: (value: CmsColorTheme) => void;
+  resetColorTheme: () => void;
   sidebarVariant: CmsSidebarVariant;
   setSidebarVariant: (value: CmsSidebarVariant) => void;
   sidebarLayout: CmsSidebarLayout;
@@ -58,8 +73,25 @@ function applyCmsTheme(theme: CmsTheme) {
   document.documentElement.dataset.cmsTheme = theme;
 }
 
+function applyCmsColorTheme(colorTheme: CmsColorTheme) {
+  document.documentElement.dataset.cmsColorTheme = colorTheme;
+}
+
+// Storage can be unavailable in restricted browsing contexts. Preferences
+// must still apply to the current session.
+function readPreference(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writePreference(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* Session state remains usable. */ }
+}
+function removePreference(key: string) {
+  try { localStorage.removeItem(key); } catch { /* Session state remains usable. */ }
+}
+
 export function CmsPreferencesProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<CmsTheme>(defaults.theme);
+  const [colorTheme, setColorThemeState] = useState<CmsColorTheme>(defaults.colorTheme);
   const [sidebarVariant, setSidebarVariantState] = useState<CmsSidebarVariant>(defaults.variant);
   const [sidebarLayout, setSidebarLayoutState] = useState<CmsSidebarLayout>(defaults.layout);
   const [direction, setDirectionState] = useState<CmsDirection>(defaults.direction);
@@ -68,17 +100,16 @@ export function CmsPreferencesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- Preferences are intentionally hydrated from browser storage after the SSR-safe default render. */
-    const storedTheme = localStorage.getItem(STORAGE_KEYS.theme);
-    const storedVariant = localStorage.getItem(STORAGE_KEYS.variant);
-    const storedLayout = localStorage.getItem(STORAGE_KEYS.layout);
-    const storedDirection = localStorage.getItem(STORAGE_KEYS.direction);
+    const storedTheme = normalizeCmsThemeMode(readPreference(STORAGE_KEYS.theme));
+    const storedColorTheme = normalizeCmsColorTheme(readPreference(STORAGE_KEYS.colorTheme));
+    const storedVariant = readPreference(STORAGE_KEYS.variant);
+    const storedLayout = readPreference(STORAGE_KEYS.layout);
+    const storedDirection = readPreference(STORAGE_KEYS.direction);
 
-    if (isOneOf(storedTheme, ["light", "dark", "system"])) {
-      setThemeState(storedTheme);
-      applyCmsTheme(storedTheme);
-    } else {
-      applyCmsTheme(defaults.theme);
-    }
+    setThemeState(storedTheme);
+    applyCmsTheme(storedTheme);
+    setColorThemeState(storedColorTheme);
+    applyCmsColorTheme(storedColorTheme);
     if (isOneOf(storedVariant, ["inset", "floating", "sidebar"])) setSidebarVariantState(storedVariant);
     if (isOneOf(storedLayout, ["default", "icon", "offcanvas"])) setSidebarLayoutState(storedLayout);
     if (isOneOf(storedDirection, ["ltr", "rtl"])) setDirectionState(storedDirection);
@@ -87,30 +118,41 @@ export function CmsPreferencesProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (value: CmsTheme) => {
     setThemeState(value);
-    localStorage.setItem(STORAGE_KEYS.theme, value);
+    writePreference(STORAGE_KEYS.theme, value);
     applyCmsTheme(value);
+  };
+  const setColorTheme = (value: CmsColorTheme) => {
+    setColorThemeState(value);
+    applyCmsColorTheme(value);
+    writePreference(STORAGE_KEYS.colorTheme, value);
   };
   const setSidebarVariant = (value: CmsSidebarVariant) => {
     setSidebarVariantState(value);
-    localStorage.setItem(STORAGE_KEYS.variant, value);
+    writePreference(STORAGE_KEYS.variant, value);
   };
   const setSidebarLayout = (value: CmsSidebarLayout) => {
     setSidebarLayoutState(value);
     setOffcanvasSidebarOpen(false);
-    localStorage.setItem(STORAGE_KEYS.layout, value);
+    writePreference(STORAGE_KEYS.layout, value);
   };
   const setDirection = (value: CmsDirection) => {
     setDirectionState(value);
-    localStorage.setItem(STORAGE_KEYS.direction, value);
+    writePreference(STORAGE_KEYS.direction, value);
   };
   const resetPreference = <T,>(key: keyof typeof STORAGE_KEYS, value: T, setter: (next: T) => void) => {
-    localStorage.removeItem(STORAGE_KEYS[key]);
+    removePreference(STORAGE_KEYS[key]);
     setter(value);
   };
 
   const value: CmsPreferencesContextValue = {
     theme,
     setTheme,
+    colorTheme,
+    setColorTheme,
+    resetColorTheme: () => {
+      resetPreference("colorTheme", defaults.colorTheme, setColorThemeState);
+      applyCmsColorTheme(defaults.colorTheme);
+    },
     sidebarVariant,
     setSidebarVariant,
     sidebarLayout,
@@ -138,9 +180,11 @@ export function CmsPreferencesProvider({ children }: { children: ReactNode }) {
     resetSidebarLayout: () => resetPreference("layout", defaults.layout, setSidebarLayoutState),
     resetDirection: () => resetPreference("direction", defaults.direction, setDirectionState),
     resetAll: () => {
-      Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+      Object.values(STORAGE_KEYS).forEach(removePreference);
       setThemeState(defaults.theme);
       applyCmsTheme(defaults.theme);
+      setColorThemeState(defaults.colorTheme);
+      applyCmsColorTheme(defaults.colorTheme);
       setSidebarVariantState(defaults.variant);
       setSidebarLayoutState(defaults.layout);
       setDirectionState(defaults.direction);
@@ -153,6 +197,7 @@ export function CmsPreferencesProvider({ children }: { children: ReactNode }) {
       <div
         className="cms-root"
         data-cms-theme={theme}
+        data-cms-color-theme={colorTheme}
         data-sidebar-layout={sidebarLayout}
         data-sidebar-offcanvas-open={offcanvasSidebarOpen || undefined}
         data-sidebar-variant={sidebarVariant}
