@@ -1341,7 +1341,7 @@ body:has(.cms-root) {
     flex-direction: column;
     overflow: hidden;
   }
-  .cms-settings-nav {
+  .cms-settings-body > aside {
     display: none;
   }
   .cms-settings-mobile-select {
