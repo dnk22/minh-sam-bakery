@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { SessionRefreshModal } from "@/cms/features/auth/components/session-refresh-modal/session-refresh-modal";
 import { CmsPreferencesProvider } from "@/cms/context/cms-preferences";
 import { CmsConfirmProvider } from "@/cms/context/cms-confirm";
+import { getCmsThemeBootstrapScript } from "@/cms/theme/color-theme-presets";
 import "@/cms/styles/cms.css";
+import "@/cms/styles/cms-color-themes.css";
 
 export const metadata: Metadata = {
   title: "CMS | Minh Sâm Bakery",
@@ -16,7 +18,7 @@ export default function CmsLayout({ children }: { children: ReactNode }) {
     <>
       <script
         dangerouslySetInnerHTML={{
-          __html: `(function(){try{var t=localStorage.getItem("minhsam-cms-theme");document.documentElement.setAttribute("data-cms-theme",t==="light"||t==="dark"||t==="system"?t:"system")}catch(e){document.documentElement.setAttribute("data-cms-theme","system")}})();`,
+          __html: getCmsThemeBootstrapScript(),
         }}
       />
       <CmsPreferencesProvider><CmsConfirmProvider>{children}</CmsConfirmProvider><SessionRefreshModal /></CmsPreferencesProvider>
