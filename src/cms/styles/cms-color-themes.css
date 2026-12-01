@@ -1,7 +1,7 @@
 /* CMS color presets layer: imported after cms.css. The "default" (Slate)
    choice intentionally has no rules here. Neutral surfaces and semantic
    status colors are not part of this layer. */
-:root[data-cms-color-theme="amber"] :where(.cms-root, .cms-portal) {
+:root[data-cms-color-theme="amber"]:is([data-cms-theme="light"], [data-cms-theme="system"], :not([data-cms-theme])) :where(.cms-root, .cms-portal) {
   --cms-primary: #B45309;
   --cms-primary-foreground: #FFFFFF;
   --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
@@ -19,7 +19,7 @@
   --cms-control-accent: var(--cms-primary);
 }
 
-:root[data-cms-color-theme="blue"] :where(.cms-root, .cms-portal) {
+:root[data-cms-color-theme="blue"]:is([data-cms-theme="light"], [data-cms-theme="system"], :not([data-cms-theme])) :where(.cms-root, .cms-portal) {
   --cms-primary: #2563EB;
   --cms-primary-foreground: #FFFFFF;
   --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
@@ -37,7 +37,7 @@
   --cms-control-accent: var(--cms-primary);
 }
 
-:root[data-cms-color-theme="emerald"] :where(.cms-root, .cms-portal) {
+:root[data-cms-color-theme="emerald"]:is([data-cms-theme="light"], [data-cms-theme="system"], :not([data-cms-theme])) :where(.cms-root, .cms-portal) {
   --cms-primary: #047857;
   --cms-primary-foreground: #FFFFFF;
   --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
@@ -55,7 +55,7 @@
   --cms-control-accent: var(--cms-primary);
 }
 
-:root[data-cms-color-theme="violet"] :where(.cms-root, .cms-portal) {
+:root[data-cms-color-theme="violet"]:is([data-cms-theme="light"], [data-cms-theme="system"], :not([data-cms-theme])) :where(.cms-root, .cms-portal) {
   --cms-primary: #7C3AED;
   --cms-primary-foreground: #FFFFFF;
   --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
@@ -73,7 +73,7 @@
   --cms-control-accent: var(--cms-primary);
 }
 
-:root[data-cms-color-theme="burgundy"] :where(.cms-root, .cms-portal) {
+:root[data-cms-color-theme="burgundy"]:is([data-cms-theme="light"], [data-cms-theme="system"], :not([data-cms-theme])) :where(.cms-root, .cms-portal) {
   --cms-primary: #881337;
   --cms-primary-foreground: #FFFFFF;
   --cms-primary-hover: color-mix(in oklab, var(--cms-primary) 90%, black);
@@ -271,4 +271,11 @@
     --cms-settings-active-foreground: var(--cms-accent-foreground);
     --cms-control-accent: var(--cms-primary);
   }
+}
+
+/* Native controls keep their original appearance when Slate is selected.
+   Restrict this rule to the workspace, not the branded login screen. */
+:root[data-cms-color-theme]:not([data-cms-color-theme="default"])
+  :where(.cms-shell, .cms-portal) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--cms-control-accent);
 }
