@@ -59,7 +59,8 @@ test("CI enforces a clean offline build while keeping Next caching enabled", () 
   assert.match(ci, /run: pnpm build:offline/);
   const script = read("scripts/verify-backend-offline-build.mjs");
   assert.match(script, /response.writeHead\(503/);
-  assert.match(script, /await rm\("\.next"/);
+  assert.match(script, /\["\.next", "out"\]\.map/);
+  assert.match(script, /NEXT_PUBLIC_BACKEND_BASE_URL: backendOrigin/);
   assert.match(script, /BACKEND_BASE_URL:/);
   assert.match(script, /if \(backendRequests.length\)/);
 });

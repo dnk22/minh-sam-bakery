@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "check:static-backend": "node --no-warnings --experimental-strip-types scripts/check-static-backend.mjs",
     "build:offline": "node scripts/verify-backend-offline-build.mjs",
     "start": "next start",
     "lint": "eslint",

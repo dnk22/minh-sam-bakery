@@ -19,9 +19,15 @@ try {
   if (!address || typeof address === "string") throw new Error("Could not allocate mock backend port");
 
   // A warm Next data cache must not hide a build-time dependency.
-  await rm(".next", { recursive: true, force: true });
+  await Promise.all([".next", "out"].map((path) => rm(path, { recursive: true, force: true })));
+  const backendOrigin = `http://127.0.0.1:${address.port}`;
   const child = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "build"], {
-    env: { ...process.env, BACKEND_BASE_URL: `http://127.0.0.1:${address.port}`, NEXT_TELEMETRY_DISABLED: "1" },
+    env: {
+      ...process.env,
+      BACKEND_BASE_URL: backendOrigin,
+      NEXT_PUBLIC_BACKEND_BASE_URL: backendOrigin,
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
     stdio: "inherit",
   });
   const [code, signal] = await once(child, "exit");
