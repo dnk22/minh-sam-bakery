@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import chromiumBin from "@sparticuz/chromium";
 import { staticServer } from "../../../scripts/serve-static.mjs";
 import { ids, mockBackend } from "../full-static-backend.mjs";
 
 const mock = mockBackend();
-const server = await staticServer(process.env.STATIC_DIR ?? "../../../out", mock.handle);
+const proxyConfig = await readFile(new URL("../../../deploy/nginx/minhsambakery.conf.example", import.meta.url), "utf8");
+const reportOnly = proxyConfig.match(/add_header Content-Security-Policy-Report-Only "([^"]+)"/)?.[1];
+assert.ok(reportOnly, "staging report-only header must be present");
+const server = await staticServer(process.env.STATIC_DIR ?? "../../../out", (req, res, url) => {
+  if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/uploads/"))
+    res.setHeader("Content-Security-Policy-Report-Only", reportOnly);
+  return mock.handle(req, res, url);
+});
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -29,6 +37,12 @@ try {
     if (viewport.width < 1000) await context.addInitScript(() => {
       Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
     });
+    await context.addInitScript(() => {
+      window.bakeryPolicyReports = [];
+      window.addEventListener("securitypolicyviolation", event => {
+        if (event.disposition === "report") window.bakeryPolicyReports.push(event.effectiveDirective);
+      });
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(9_000);
     const errors = [];
@@ -37,6 +51,8 @@ try {
     const heading = name => page.getByRole("heading", { name }).first().waitFor();
     await open("/");
     await page.locator("[data-landing-theme-root]").waitFor();
+    await page.waitForFunction(() => window.bakeryPolicyReports.some(rule => rule.startsWith("script-src")));
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     await open(category);
     await heading(/Danh mục Runtime Fixture/);
     await page.evaluate(() => { window.name = ""; window.staticNavigationSentinel = 42; });
@@ -190,7 +206,7 @@ try {
   assert.equal((await fetch(base + "/missing-page/")).status, 404);
   assert.ok(mock.seen.some(entry => entry.path === "/api/v1/auth/refresh"));
   assert.ok(!mock.seen.some(entry => entry.path.startsWith("/api/cms")));
-  report("Real static asset and page 404; no BFF requests");
+  report("Report-only CSP detects inline Next bootstrap without blocking hydration; static 404 and no BFF requests");
   console.log(`Full app smoke: ${checks} groups.`);
 } finally {
   await browser.close();
