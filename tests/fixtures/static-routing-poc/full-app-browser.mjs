@@ -170,10 +170,17 @@ try {
       assert.equal(await page.evaluate(() => !!navigator.locks), false);
       mock.failNextRefreshResponse();
       const before = mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length;
-      await page.reload();
-      await page.getByText(/(dịch vụ quản trị|dịch vụ xác thực|hệ thống xác thực|gián đoạn)/i).first().waitFor();
+      // Two documents start from the same cookie; Backend commits the first
+      // rotation without delivering its replacement, and refuses the stale one.
+      const outcomes = [page, second].map(tab => tab.waitForResponse(result => (
+        new URL(result.url()).pathname === "/api/v1/auth/refresh"
+      )));
+      await Promise.all([page.reload(), second.reload()]);
+      assert.deepEqual((await Promise.all(outcomes)).map(result => result.status()).sort(), [401, 503]);
+      await page.getByRole("heading", { name: /Hệ thống xác thực đang gián đoạn|Đăng nhập/ }).first().waitFor();
+      await second.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
       assert.equal(await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).count(), 0);
-      assert.equal(mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length, before + 1);
+      assert.equal(mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length, before + 2);
       await open("/cms/login/");
       await page.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
       await page.locator('input[name="password"]').fill("fixture-only-password");
