@@ -1,12 +1,12 @@
 import "server-only";
 
+import { publicBackendOrigin, resolveBackendOrigin } from "./backend-origin";
 import { BackendRequestError } from "./errors";
 import { requestApiEnvelope, type BackendRequestOptions } from "./transport";
 
-const DEFAULT_BACKEND_URL = "https://minhsambakery.vn";
-
 export function backendBaseUrl() {
-  return (process.env.BACKEND_BASE_URL || DEFAULT_BACKEND_URL).replace(/\/$/, "");
+  const override = process.env.BACKEND_BASE_URL;
+  return override?.trim() ? resolveBackendOrigin(override) : publicBackendOrigin();
 }
 
 export async function backendRequest<T>(
