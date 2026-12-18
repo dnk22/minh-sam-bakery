@@ -30,6 +30,21 @@ const category = detail("/danh-muc/chi-tiet/", { slug: ids.category });
 const product = detail("/danh-muc/san-pham/", { category: ids.category, slug: ids.product });
 const article = detail("/tin-tuc/chi-tiet/", { slug: ids.article });
 const preview = detail("/theme-preview/", { id: ids.theme });
+const savedRefreshKey = "minhsam-cms-spa-refresh-v1";
+const refreshPath = "/api/v1/auth/refresh";
+const login = async tab => {
+  await tab.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
+  await tab.locator('input[name="password"]').fill("fixture-only-password");
+  await tab.getByRole("button", { name: /^Đăng nhập/ }).click();
+  await tab.waitForURL(/\/cms\/(?!login)/);
+};
+const clonedTab = async tab => {
+  // Simulate the browser's opener-copy case only; the application never uses
+  // the opener channel for authentication or writes credentials to a new tab.
+  const popup = tab.waitForEvent("popup");
+  await tab.evaluate(() => { const win = window.open("about:blank"); if (win) win.opener = null; });
+  return popup;
+};
 try {
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport });
@@ -112,16 +127,22 @@ try {
     await open("/cms/products/");
     try { await page.waitForURL(/\/cms\/login(?:\/|\?)/); }
     catch (error) { console.error(await page.locator("main").innerText(), mock.seen.slice(-6), errors); throw error; }
-    await page.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
-    await page.locator('input[name="password"]').fill("fixture-only-password");
-    await page.getByRole("button", { name: /^Đăng nhập/ }).click();
+    await login(page);
     await page.waitForURL(/\/cms\/products\//);
     await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
-    assert.ok((await context.cookies()).some(cookie => cookie.name === "fixture_session" && cookie.httpOnly && cookie.secure));
-    assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ cookie: document.cookie, local: { ...localStorage }, session: { ...sessionStorage } })), /bakery-fixture-access|fixture_session/);
+    assert.deepEqual(await context.cookies(), []);
+    const stores = await page.evaluate(key => ({
+      saved: sessionStorage.getItem(key),
+      all: JSON.stringify({ cookie: document.cookie, local: { ...localStorage }, session: { ...sessionStorage }, url: location.href }),
+      shared: JSON.stringify({ ...localStorage }),
+    }), savedRefreshKey);
+    assert.match(stores.saved, /bakery-fixture-refresh/);
+    assert.doesNotMatch(stores.all, /bakery-fixture-access/);
+    assert.doesNotMatch(stores.shared, /bakery-fixture-refresh/);
     mock.expireBearer();
     await page.reload();
     await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    assert.notEqual(await page.evaluate(key => sessionStorage.getItem(key), savedRefreshKey), stores.saved);
     if (viewport.width > 1000) {
       const routes = [
         ["/cms/", "/api/v1/reports/dashboard"],
@@ -150,62 +171,75 @@ try {
     await page.getByText("Preview: Theme Runtime Fixture").waitFor();
     await open("/cms/products/");
     await page.getByRole("button", { name: "Mở menu tài khoản" }).waitFor();
-    const second = await context.newPage();
-    await second.goto(base + preview);
-    await second.getByText("Preview: Theme Runtime Fixture").waitFor();
+    const fresh = await context.newPage();
+    await fresh.goto(base + preview);
+    await fresh.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
+    assert.equal(await fresh.evaluate(key => sessionStorage.getItem(key), savedRefreshKey), null);
+    await fresh.close();
     if (viewport.width > 1000) {
-      assert.equal(await page.evaluate(() => !!navigator.locks), true);
-      mock.expireBearer();
-      await Promise.all([page.reload(), second.reload()]);
-      await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
-      await second.getByText("Preview: Theme Runtime Fixture").waitFor();
       mock.denyProducts(true);
       const denied = page.waitForResponse(result => new URL(result.url()).pathname === "/api/v1/products" && result.status() === 403);
       await page.evaluate(() => window.dispatchEvent(new Event("focus")));
       await denied;
       await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor({ state: "detached" });
       mock.denyProducts(false);
-      report("Simultaneous reload with Web Locks; same-principal entitlement change removes cached products");
-    } else {
-      assert.equal(await page.evaluate(() => !!navigator.locks), false);
-      mock.failNextRefreshResponse();
-      const before = mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length;
-      // Two documents start from the same cookie; Backend commits the first
-      // rotation without delivering its replacement, and refuses the stale one.
-      const outcomes = [page, second].map(tab => tab.waitForResponse(result => (
-        new URL(result.url()).pathname === "/api/v1/auth/refresh"
-      )));
-      await Promise.all([page.reload(), second.reload()]);
-      assert.deepEqual((await Promise.all(outcomes)).map(result => result.status()).sort(), [401, 503]);
-      await page.getByRole("heading", { name: /Hệ thống xác thực đang gián đoạn|Đăng nhập/ }).first().waitFor();
-      await second.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
-      assert.equal(await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).count(), 0);
-      assert.equal(mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length, before + 2);
-      await open("/cms/login/");
-      await page.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
-      await page.locator('input[name="password"]').fill("fixture-only-password");
-      await page.getByRole("button", { name: /^Đăng nhập/ }).click();
-      await page.waitForURL(/\/cms\/(?!login)/);
-      mock.failLogout(true);
-      report("Without Web Locks: lost rotation reply fails closed and explicit sign-in restores the session");
+      report("Same-principal entitlement change removes cached products");
     }
-    await page.getByRole("button", { name: "Mở menu tài khoản" }).click();
-    await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
-    await page.waitForURL(/notice=logout(?:$|&)/);
-    await second.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
-    const notice = viewport.width > 1000
-      ? "Bạn đã đăng xuất và phiên trên máy chủ đã được thu hồi."
+    const second = await clonedTab(page);
+    await second.goto(base + "/cms/products/");
+    await second.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    mock.failLogout(viewport.width < 1000);
+    await second.getByRole("button", { name: "Mở menu tài khoản" }).click();
+    await second.getByRole("menuitem", { name: "Đăng xuất" }).click();
+    await second.waitForURL(/notice=logout(?:$|&)/);
+    await page.waitForURL(/\/cms\/login/);
+    const notice = viewport.width > 1000 ? "Bạn đã đăng xuất và phiên trên máy chủ đã được thu hồi."
       : /chưa thể xác nhận thu hồi phiên/;
-    await page.getByText(notice).waitFor();
-    await page.reload();
-    await page.getByText(notice).waitFor();
-    const hasCookie = (await context.cookies()).some(cookie => cookie.name === "fixture_session");
-    assert.equal(hasCookie, viewport.width < 1000);
+    await second.getByText(notice).waitFor();
+    await second.reload(); await second.getByText(notice).waitFor();
+    for (const tab of [page, second])
+      assert.equal(await tab.evaluate(key => sessionStorage.getItem(key), savedRefreshKey), null);
+    assert.deepEqual(await context.cookies(), []);
     mock.failLogout(false);
     assert.deepEqual(errors, []);
-    report(`Logout outcome, reload fence and cross-tab protected preview cleared ${viewport.width}px`);
-    report(`Anonymous gate, cookie login, reload recovery and protected preview ${viewport.width}px`);
+    report(`Confirmed/ambiguous bearer logout, local reload and cross-tab fencing ${viewport.width}px`);
+    report(`SPA login, tab-only refresh storage, reload and same-tab protected preview ${viewport.width}px`);
     await context.close();
+  }
+  for (const useLocks of [true, false]) {
+    const context = await browser.newContext();
+    await context.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+    if (!useLocks) await context.addInitScript(() => Object.defineProperty(navigator, "locks", { configurable: true, value: undefined }));
+    const page = await context.newPage();
+    await page.goto(base + "/cms/products/");
+    await login(page);
+    await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    const second = await clonedTab(page);
+    if (!useLocks) mock.failNextRefreshResponse();
+    const wait = [page, second].map(tab => tab.waitForResponse(r => new URL(r.url()).pathname === refreshPath));
+    await Promise.all([page.reload(), second.goto(base + "/cms/products/")]);
+    const responses = await Promise.all(wait);
+    assert.deepEqual(responses.map(response => response.status()).sort(), useLocks ? [200, 401] : [401, 503]);
+    for (const [i, tab] of [page, second].entries()) {
+      const status = responses[i].status();
+      if (status === 200) {
+        await tab.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+        assert.ok(await tab.evaluate(key => sessionStorage.getItem(key), savedRefreshKey));
+      } else {
+        if (status === 401) await tab.waitForURL(/\/cms\/login/);
+        else await tab.getByRole("heading", { name: "Hệ thống xác thực đang gián đoạn" }).waitFor();
+        assert.equal(await tab.evaluate(key => sessionStorage.getItem(key), savedRefreshKey), null);
+      }
+    }
+    if (!useLocks) {
+      const before = mock.seen.filter(entry => entry.path === refreshPath).length;
+      await Promise.all([page.reload(), second.reload()]);
+      await Promise.all([page.waitForURL(/\/cms\/login/), second.waitForURL(/\/cms\/login/)]);
+      assert.equal(mock.seen.filter(entry => entry.path === refreshPath).length, before);
+    }
+    await context.close();
+    report(useLocks ? "Duplicate tab with Web Locks: one rotation, loser fails closed without invalidating the winner"
+      : "Duplicate tab without Web Locks: Backend loses response, both fail closed with no replay");
   }
   const missing = await fetch(base + "/_next/static/missing.js");
   assert.equal(missing.status, 404);

@@ -7,10 +7,17 @@ import { request } from "node:https";
 import { createServer as portServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { mockBackend } from "../tests/fixtures/full-static-backend.mjs";
 
 const nginx = process.env.NGINX_BIN || "nginx";
 const scratch = await mkdtemp(join(tmpdir(), "bakery-nginx-"));
-const upstream = createServer((req, res) => {
+const mock = mockBackend({ trustedLoopbackProxy: true });
+const upstream = createServer(async (req, res) => {
+  if (req.url?.startsWith("/api/v1/auth/")) {
+    res.setHeader("X-Fixture-Forwarded-Scheme", req.headers["x-forwarded-proto"] ?? "");
+    await mock.handle(req, res, new URL(req.url, "https://fixture.invalid"));
+    return;
+  }
   if (req.url === "/uploads/protected.png" && req.headers.authorization === "Bearer disposable-media-fixture") {
     assert.equal(req.headers.cookie, undefined, "private media proxy must discard cookies");
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public", "Set-Cookie": "untrusted-source=fixture" });
@@ -63,14 +70,16 @@ http {
   execFileSync(nginx, ["-p", scratch, "-c", conf, "-t"], { stdio: "inherit" });
   child = spawn(nginx, ["-p", scratch, "-c", conf, "-g", "daemon off;"], { stdio: "inherit" });
   const ca = await readFile(cert);
-  const get = (path, headers = {}) => new Promise((done, fail) => {
-    const req = request({ hostname: "127.0.0.1", port: sslPort, path, ca, servername: "localhost", headers: { ...headers, Host: "minhsambakery.vn" } }, res => {
+  const send = (path, headers = {}, data) => new Promise((done, fail) => {
+    const body = data ? JSON.stringify(data) : undefined;
+    const req = request({ hostname: "127.0.0.1", port: sslPort, path, method: body ? "POST" : "GET", ca, servername: "localhost", headers: { ...(body ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) } : {}), ...headers, Host: "minhsambakery.vn" } }, res => {
       const chunks = [];
       res.on("data", chunk => chunks.push(chunk));
       res.on("end", () => done({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
     });
-    req.on("error", fail); req.end();
+    req.on("error", fail); req.end(body);
   });
+  const get = (path, headers) => send(path, headers);
   for (let attempt = 0;; attempt++) {
     try { await get("/"); break; }
     catch (error) { if (attempt >= 20 || child.exitCode !== null) throw error; await new Promise(r => setTimeout(r, 100)); }
@@ -89,7 +98,27 @@ http {
   const me = await get("/api/v1/auth/me");
   assert.equal(me.status, 401);
   assert.equal(me.headers["cache-control"], "no-store");
-  assert.match(me.body, /"forwarded":"https"/);
+  assert.equal(me.headers["x-fixture-forwarded-scheme"], "https");
+  const authPath = operation => "/api/v1/auth/" + operation;
+  const origin = "https://minhsambakery.vn";
+  const loginData = { email: "bakery-fixture-person@example.test", password: "fixture-only-password" };
+  assert.equal((await send(authPath("login"), { Origin: "https://untrusted.example" }, loginData)).status, 403);
+  const login = await send(authPath("login"), { Origin: origin }, loginData);
+  assert.equal(login.status, 200);
+  assert.equal(login.headers["set-cookie"], undefined);
+  assert.equal(login.headers["cache-control"], "no-store");
+  const initial = JSON.parse(login.body).data;
+  assert.equal((await get(authPath("me"), { Authorization: "Bearer " + initial.accessToken })).status, 200);
+  const refresh = await send(authPath("refresh"), { Origin: origin }, { refreshToken: initial.refreshToken });
+  assert.equal(refresh.status, 200);
+  const rotated = JSON.parse(refresh.body).data;
+  assert.notEqual(rotated.refreshToken, initial.refreshToken);
+  assert.equal((await send(authPath("refresh"), { Origin: origin }, { refreshToken: initial.refreshToken })).status, 401);
+  const revoked = await send(authPath("logout"), { Origin: origin, Authorization: "Bearer " + rotated.accessToken },
+    { refreshToken: rotated.refreshToken });
+  assert.equal(revoked.status, 200);
+  assert.equal(JSON.parse(revoked.body).data.revoked, true);
+  assert.equal((await get(authPath("me"), { Authorization: "Bearer " + rotated.accessToken })).status, 401);
   const protectedImage = await get("/uploads/protected.png");
   assert.equal(protectedImage.status, 401);
   assert.match(protectedImage.headers["content-security-policy"], /sandbox; default-src 'none'/);
@@ -112,7 +141,7 @@ http {
   assert.match((await get("/_next/static/" + js)).headers["cache-control"], /immutable/);
   assert.match((await get("/")).headers["content-security-policy"], /object-src 'none'/);
   assert.match((await get("/")).headers["content-security-policy-report-only"], /script-src 'self'/);
-  console.log("Nginx HTTPS static integration PASS: routes/RSC, 302, forwarding, asset/API/HTML cache and 404 separation.");
+  console.log("Nginx HTTPS static integration PASS: routes/RSC, 302, forwarding, bearer JSON refresh/revocation, Origin, asset/API/cache and 404 separation.");
 } finally {
   if (child && child.exitCode === null) { child.kill(); await once(child, "exit"); }
   await new Promise(done => upstream.close(done));

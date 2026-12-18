@@ -20,18 +20,20 @@ const theme = { id: ids.theme, name: "Theme Runtime Fixture", code: "fixture", i
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l24AAAAASUVORK5CYII=", "base64");
 const page = items => ({ items, pagination: { page: 1, limit: 20, total: items.length, totalPages: 1 } });
 
-export function mockBackend() {
+export function mockBackend({ trustedLoopbackProxy = false } = {}) {
   const sessions = new Map();
-  const bearer = new Set();
+  const bearer = new Map();
   const seen = [];
   let outage = false;
   let identity = person;
   let dropRefreshReply = false;
   let rejectLogout = false;
-  const token = () => {
+  const tokenPair = family => {
     const accessToken = "bakery-fixture-access-" + randomUUID();
-    bearer.add(accessToken);
-    return { accessToken, expiresIn: "15m" };
+    const refreshToken = "bakery-fixture-refresh-" + randomUUID();
+    bearer.set(accessToken, family);
+    sessions.set(refreshToken, family);
+    return { accessToken, refreshToken, expiresIn: "15m" };
   };
   return {
     seen,
@@ -51,7 +53,8 @@ export function mockBackend() {
         response.end(JSON.stringify({ code: status, message: status < 300 ? "OK" : "Fixture rejection", data }));
         return true;
       };
-      const origin = (request.socket.encrypted ? "https://" : "http://") + request.headers.host;
+      const https = request.socket.encrypted || (trustedLoopbackProxy && request.headers["x-forwarded-proto"] === "https");
+      const origin = (https ? "https://" : "http://") + request.headers.host;
       if (request.method === "POST" && path !== "/api/v1/public/filter" && request.headers.origin !== origin) { seen.at(-1).originCheck = request.headers.origin ?? "(missing)"; return reply(403, null); }
       if (path.startsWith("/uploads/")) {
         if (path !== "/uploads/fixture.png" && (!request.headers.authorization || !bearer.has(request.headers.authorization.slice(7)))) return reply(401, null);
@@ -87,34 +90,37 @@ export function mockBackend() {
         }) });
         return reply(404, null);
       }
-      const cookie = /(?:^|; )fixture_session=([^;]+)/.exec(request.headers.cookie ?? "")?.[1];
-      const cookieHeader = value => ({ "Set-Cookie": `fixture_session=${value}; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict` });
-      if (path === "/api/v1/auth/login") {
+      if (path.startsWith("/api/v1/auth/") && request.headers.cookie) return reply(400, null);
+      if (["/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"].includes(path)) {
+        if (request.method !== "POST") return reply(405, null);
         let raw = "";
         for await (const chunk of request) raw += chunk;
-        let credentials;
-        try { credentials = JSON.parse(raw); } catch { return reply(400, null); }
-        if (credentials.email !== person.email || credentials.password !== "fixture-only-password") return reply(401, null);
-        const sessionId = randomUUID();
-        sessions.set(sessionId, person);
-        return reply(200, { ...token(), user: person }, cookieHeader(sessionId));
-      }
-      if (path === "/api/v1/auth/refresh") {
-        if (!cookie || !sessions.has(cookie)) return reply(401, null);
-        sessions.delete(cookie);
-        const sessionId = randomUUID();
-        sessions.set(sessionId, person);
-        if (dropRefreshReply) {
-          dropRefreshReply = false;
-          return reply(503, null); // Simulate a gateway losing the committed rotation response.
+        let input;
+        try { input = JSON.parse(raw); } catch { return reply(400, null); }
+        if (path === "/api/v1/auth/login") {
+          if (request.headers.authorization || input.email !== person.email || input.password !== "fixture-only-password")
+            return reply(401, null);
+          return reply(200, { ...tokenPair(randomUUID()), user: person });
         }
-        return reply(200, token(), cookieHeader(sessionId));
-      }
-      if (path === "/api/v1/auth/logout") {
+        if (Object.keys(input).length !== 1 || typeof input.refreshToken !== "string") return reply(400, null);
+        const family = sessions.get(input.refreshToken);
+        if (path === "/api/v1/auth/refresh") {
+          if (request.headers.authorization || !family) return reply(401, null);
+          sessions.delete(input.refreshToken);
+          const rotated = tokenPair(family);
+          if (dropRefreshReply) {
+            dropRefreshReply = false;
+            return reply(503, null); // Gateway lost the response after Backend committed rotation.
+          }
+          return reply(200, rotated);
+        }
         if (rejectLogout) return reply(503, null);
-        const revoked = cookie ? sessions.delete(cookie) : false;
-        bearer.clear();
-        return reply(200, { revoked }, { "Set-Cookie": "fixture_session=; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
+        const bearerFamily = bearer.get(request.headers.authorization?.slice(7));
+        if (!bearerFamily) return reply(401, null);
+        if (family !== bearerFamily) return reply(200, { revoked: false });
+        for (const [value, owner] of sessions) if (owner === family) sessions.delete(value);
+        for (const [value, owner] of bearer) if (owner === family) bearer.delete(value);
+        return reply(200, { revoked: true });
       }
       if (!bearer.has(request.headers.authorization?.slice(7))) return reply(401, null);
       if (path === "/api/v1/auth/me") return reply(200, identity);
