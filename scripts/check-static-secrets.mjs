@@ -41,6 +41,11 @@ function printablePath(path, knownValues) {
   return secretRules(path, true, knownValues).length ? "[redacted path]" : JSON.stringify(path);
 }
 
+/**
+ * @param {string} root
+ * @param {string[]} files
+ * @param {{ artifact?: boolean, knownValues?: string[] }} [options]
+ */
 export async function scanReleaseMaterial(root, files, { artifact = false, knownValues = [] } = {}) {
   let textCount = 0;
   let binaryCount = 0;
