@@ -55,3 +55,40 @@ Final Vietnamese report: branch/HEAD/commits, phase status, module migration cov
 - Full-app Chromium against plain static files and disposable API: **11 groups** at 1280 and 390 px, including identifiers first provided after build, encoded navigation/Back/Forward/reload, search and error recovery, two cart variants with selected-only order, 12 representative CMS screens, observed 403, HttpOnly cookie login/renewal, protected preview, revocation and clearing in a second tab. No real transactions.
 - Nginx 1.26.3 tested over loopback HTTPS with full output: syntax, RSC and static files, legacy 302, forwarding, denied media and 401, no API cache, immutable assets, distinct missing-file/API responses. Live Backend check was read-only: categories 200; anonymous me 401. That does not satisfy real cookie or checkout acceptance.
 - Remaining browser coverage: not exhaustive for every CMS write, protected storage provider, real upload or QR proof, and not Safari/physical mobile. The active gate for release is real staging verification of these contracts and SEO approval; no claim that a fixture result establishes either.
+
+
+## Phase 6 — Final Hardening & Release Readiness
+
+Final targeted source review baseline: efb07ac006838b7d56532108e5fac112058e8a33. Reported CI run 50231288170 passed; full fixture artifact 17197132707 (309 files, 9,386,471 bytes, 7-day retention). These are historical, SHA-specific results, not independent production acceptance. The review confirms the static configuration and transport architecture; no broad rewrite is requested. Findings below are risks or open acceptance gates, not all proven defects. Reproduce before changing behavior.
+
+### Work items and acceptance criteria
+
+| ID | Priority | Action / acceptance |
+| --- | --- | --- |
+| FA-01 | P0 | Separate fixture and release-candidate workflows/artifacts. Current fixture build intentionally blocks auth and checkout outside loopback. Build candidate with verified-backend flags only after documented real staging contract acceptance; use explicit approved environment/host allowlist, no secrets in NEXT_PUBLIC variables. Test exact candidate bytes on approved staging HTTPS, publish SHA/checksum/config manifest and longer retention. Until then prepare workflow but keep release gate closed. Never relabel fixture as production. |
+| FA-02 | P0 | Complete Phase 3A real Backend auth acceptance: cookie attributes/scope, login, recovery, rotation, lost refresh response, revocation, CSRF/Origin, 401/403/423 and expiry. No JS-readable refresh tokens or weakened guards. |
+| FA-03 | P0 | Verify Backend authorization for every protected resource and private media, including cross-account access and direct /uploads/ requests. Test relative and absolute asset URL handling, bearer forwarding and MIME checks; never leak tokens to external hosts. |
+| FA-04 | P0 | Real staging upload, selected-cart checkout and QR/payment-proof acceptance with synthetic data. Verify Backend payload/price/stock validation, abuse limits and ambiguous outcomes. No real production mutations. |
+| FA-05 | P1 / launch gate | Resolve canonical query URLs, published sitemap freshness, per-content metadata/OG/structured data, soft 404, robots/noindex and legacy redirects. Use Backend/hosting metadata solution if required without Next runtime; otherwise obtain explicit owner approval of limitations. Keep 302 until cutover approval. |
+| FA-06 | P1 | Test concurrent refresh across tabs with and without Web Locks, Chromium and WebKit/Safari where available, token rotation, lost responses, login/logout races and account switching. Local fallback is not cross-tab locking; require safe Backend recovery or documented compatible strategy. Do not store tokens in localStorage. |
+| FA-07 | P1 | Reproduce same-user role/permission changes and stale TanStack Query data. Invalidate or clear sensitive caches on authorization changes; cancel/fence in-flight requests, update guard and navigation. Verify no old privileged content after observed revocation. Backend remains authority. |
+| FA-08 | P1 | Verify logout UI distinguishes local clearing from confirmed server revocation, including offline, timeout, reload and second tab. Maintain sign-out fence, offer safe recovery/revocation path; never claim revocation without evidence. |
+| FA-09 | P1 | Audit XSS sinks in rich text/article renderer, theme JSON, URLs and CMS content. Validate/sanitize at appropriate boundaries. Harden Nginx CSP using Report-Only first, test Next hydration and allowed image/font/API origins, then enforce reviewed policy. Do not blindly add unsafe-inline or break rendering. |
+| FA-10 | P1 | Agree Backend idempotency contract for order creation (key scope, TTL, payload mismatch, concurrent requests, lost response). Implement FE only against confirmed contract; preserve uncertain outcome handling and no blind mutation retry. Test duplicate submission and reload. |
+| FA-11 | P1 | Add source/artifact secret scanning and dependency vulnerability audit with actionable severity policy and documented exceptions. Do not print secrets or suppress findings to pass CI. |
+| FA-12 | P1 | Prepare atomic release directories/current symlink, checksum verification, Nginx syntax/smoke tests, rollback to previous compatible release and cache/old hashed asset retention. Rehearse locally/staging only; no production changes. |
+| FA-13 | P2 | Measure per-route initial JS/transfer size and mobile LCP/CLS/INP (lab proxies clearly labeled); set evidence-based budgets, fix material regressions, preserve UX and shared architecture. Total out size is not per-user transfer size. |
+
+### Execution order and gates
+
+1. Start independent FE hardening FA-06–09, FA-11–13 and prepare FA-01 workflow and FA-05/10 contract work immediately. Continue even if Backend/staging unavailable. Keep fixture safeguards intact.
+2. Coordinate Backend owner for FA-02–04 and FA-10, and SEO owner for FA-05. If access is missing, record exact dependency, owner, evidence and next action; do not fabricate acceptance.
+3. Run full frozen install, lint, typecheck, unit tests, navigation, static build, clean Backend-offline build (zero Backend calls), output verification, full browser regression and Nginx HTTPS checks. Expand coverage for all affected modules and security cases; distinguish actual browser/device coverage from simulations. Fix failures without disabling tests.
+4. Only after real staging gates pass, build and test exact release candidate, verify artifact checksum and rollback rehearsal. No merge, main/source-only edits, production deployment, permanent redirects or production mutations without separate authorization.
+5. Update tracker with each FA ID, status, commit, test evidence and remaining blocker; push logical commits to feat/static-export, verify CI. Final Vietnamese report must distinguish technical completion, hardening completion and production readiness. Do not stop at a plan or claim production-ready from mocks.
+
+| Phase | Status | Next action |
+| --- | --- | --- |
+| 6 — Final hardening | Pending | Execute independent FA items and document evidence |
+| 7 — Real staging and release candidate | Blocked on external acceptance | Backend access, staging, SEO decision; then exact candidate verification |
+| 8 — Production cutover | Not authorized | Prepare handoff only; await explicit owner approval |
