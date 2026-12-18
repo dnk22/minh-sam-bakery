@@ -50,7 +50,7 @@ test("login styles are isolated and support tablet, mobile, narrow and short vie
 test("login continues using the existing credentials contract and safe redirect", () => {
   const hook = read("src/cms/features/auth/hooks/use-login.ts");
   const page = read("src/app/(cms)/cms/login/page.tsx");
-  assert.match(hook, /await authApi.login\(credentials\)/);
+  assert.match(hook, /await withPageLoading\(\(\) => authApi\.login\(credentials\)\)/);
   assert.match(hook, /persistRememberedEmail\(window.localStorage, credentials.email, rememberEmail\)/);
   assert.match(hook, /router.replace\(redirectTo\)/);
   assert.match(hook, /zodResolver\(loginSchema\)/);

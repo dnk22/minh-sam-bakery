@@ -26,3 +26,13 @@ test("shared confirmation is centered, elevated and cancel-safe", () => {
   const modal = readFileSync("src/cms/components/responsive-modal/responsive-modal.tsx", "utf8");
   assert.match(modal, /await onBeforeClose\?\.\(\) === false/);
 });
+
+test("banner discard protects unsaved fields and pending uploads through shared confirmation", () => {
+  const source = readFileSync("src/cms/features/banners/components/banner-modal/banner-modal.tsx", "utf8");
+  assert.match(source, /const askConfirm = useCmsConfirm\(\)/);
+  assert.match(source, /confirmDiscard = async \(\) => !pending/);
+  assert.match(source, /!form\.formState\.isDirty && !uploadPending/);
+  assert.match(source, /await askConfirm\(\{/);
+  assert.match(source, /onBeforeClose=\{confirmDiscard\}/);
+  assert.match(source, /if \(await confirmDiscard\(\)\) close\(\)/);
+});

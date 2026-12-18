@@ -115,13 +115,15 @@ test("routes require auth and CSRF; active themes cannot be updated or removed i
 
 test("theme toolbar uses the shared responsive filter group", () => {
   const toolbar = readFileSync("src/cms/features/themes/components/themes-toolbar/themes-toolbar.tsx", "utf8");
-  const styles = readFileSync("src/cms/features/themes/components/themes-toolbar/themes-toolbar.module.css", "utf8");
+  const styles = readFileSync("src/cms/components/toolbar/cms-toolbar.module.css", "utf8");
   assert.match(toolbar, /<CmsFilterGroup/);
-  assert.match(toolbar, /activeCount=\{Number\(filters\.isActive !== undefined\)\}/);
-  assert.match(toolbar, /onClear=\{\(\) => filters\.setActive\(undefined\)\}/);
-  assert.match(toolbar, /className=\{styles\.clearAll\}/);
-  assert.match(styles, /@media \(max-width: 767px\)/);
-  assert.match(styles, /\.clearAll \{ display: none; \}/);
+  assert.match(toolbar, /activeCount=\{Number\(draft\.values\.isActive !== undefined\)\}/);
+  assert.match(toolbar, /onClear=\{clearAdvanced\}/);
+  assert.match(toolbar, /const clearAdvanced = \(\) => \{ const next = \{ search: filters\.search, isActive: undefined \}; draft\.reset\(next\); filters\.applyFilters\(next\);/);
+  assert.match(toolbar, /onClear=\{filters\.isFiltered \|\| draft\.changed \? clearAll : undefined\}/);
+  const sharedToolbar = readFileSync("src/cms/components/toolbar/cms-toolbar.tsx", "utf8");
+  assert.match(sharedToolbar, /aria-label="Xóa tất cả bộ lọc"[^\n]+onClick=\{\(\) => state\.run\(onClear\)\}/);
+  assert.match(styles, /@media \(max-width: 767px\) \{[^}]*\}\s*\.submit, \.clear \{ width: 2\.5rem; height: 2\.5rem; padding: 0;/);
 });
 
 test("JSON import accepts strict config-only payload and normalizes HEX", () => {

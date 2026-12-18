@@ -339,7 +339,7 @@ test("category listing links to unfiltered search next to the product count, not
   assert.match(footer, /href=\{routes\.search\}>Xem toàn bộ menu bánh/);
   const toolbar = readFileSync("src/landing/features/catalog/components/listing/catalog-toolbar.tsx", "utf8");
   assert.match(toolbar, /flex min-w-0 items-center justify-between gap-2/);
-  assert.match(toolbar, /Hiển thị \{currentCount\} trên \{totalCount\} sản phẩm phù hợp[^]*?href=\{routes\.search\}\s*>\s*Xem tất cả/);
+  assert.match(toolbar, /Hiển thị \$\{currentCount\} trên \$\{totalCount\} sản phẩm[^]*?href=\{routes\.search\}\s*>\s*Xem tất cả/);
   assert.match(readFileSync("src/landing/lib/routes.ts", "utf8"), /search: "\/tim-kiem"/);
 });
 
