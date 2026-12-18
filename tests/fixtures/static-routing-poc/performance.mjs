@@ -63,20 +63,29 @@ try {
     const target = page.locator(selector).first();
     await target.waitFor();
     await page.waitForLoadState("networkidle");
+    // Freeze the initial transfer before any interaction. A tap in the
+    // middle of the home container can hit a promotional link and load a
+    // second route; those bytes do not belong to the initial page.
+    const initialScripts = [...responses];
+    const transferBytes = await page.evaluate(() =>
+      performance.getEntriesByType("navigation").concat(performance.getEntriesByType("resource"))
+        .reduce((total, entry) => total + (entry.transferSize ?? 0), 0));
+    const initialUrl = page.url();
     // One representative input latency sample; not field INP.
-    await target.tap();
-    if (name === "cmsLogin") await target.press("a");
+    if (name === "cmsLogin") {
+      await target.tap();
+      await target.press("a");
+    } else {
+      await page.keyboard.press("Tab");
+    }
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-    const metrics = await page.evaluate(() => ({
-      ...window.lab,
-      transferBytes: performance.getEntriesByType("navigation").concat(performance.getEntriesByType("resource"))
-        .reduce((total, entry) => total + (entry.transferSize ?? 0), 0),
-    }));
-    const scripts = await Promise.all([...responses].map(pathname => readFile(resolve(output, pathname.slice(1)))));
+    assert.equal(page.url(), initialUrl, "lab interaction must remain on the measured route");
+    const metrics = await page.evaluate(() => window.lab);
+    const scripts = await Promise.all(initialScripts.map(pathname => readFile(resolve(output, pathname.slice(1)))));
     const jsGzipBytes = scripts.reduce((total, file) => total + gzipSync(file).length, 0);
     assert.ok(jsGzipBytes > 0, name);
     assert.ok(metrics.lcpMs > 0, `No LCP observation: ${name}`);
-    results.push({ name, ...metrics, jsGzipBytes });
+    results.push({ name, ...metrics, transferBytes, jsGzipBytes });
     await context.close();
   }
   console.table(results);

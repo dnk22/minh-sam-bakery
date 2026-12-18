@@ -118,7 +118,7 @@ hardening, CI/release controls, and CSP plus narrow lockfile remediation.
 
 The first lab run's initial gzip JS was approximately 292/496/479/468/291 kB for home,
 category, product, journal and CMS login; caps are 325/550/530/520/325 kB respectively.
-Its LCP was 0.8–2.3 s and CLS 0–0.023. Local resource transfer is uncompressed and is not
+Its LCP was 0.8–2.3 s and CLS 0–0.023. Initial transfer stops before the test interaction; the lab checks that input does not navigate and add a second route. Local resource transfer is uncompressed and is not
 representative of a CDN or user network. Tap latency is a lab observation only, not field INP.
 Review exact CI performance JSON and compare on like-for-like runners, not total export size.
 
