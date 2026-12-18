@@ -41,3 +41,7 @@ Một Next.js app, hai route group, không phải hai deployment bắt buộc. R
 
 Backend origin và token ở server; browser dùng BFF cùng origin. Auth cookie HttpOnly, Secure production, SameSite=Lax. Protected routes cần xác minh session, mutation cần kiểm tra origin và validate server-side; Backend phải enforce quyền theo resource. Không tin input, giá, trạng thái hay permission chỉ từ browser. Xem [security audit](../cms-security-audit.md) và [session recovery](../cms-session-recovery.md) như tài liệu lịch sử, đối chiếu code hiện hành.
 
+
+## Chuẩn bị chuyển sang static export
+
+[Audit và checklist](../static-export-migration.md) ghi lại luồng Browser → transport → Backend mục tiêu. Kiến trúc đang chạy vẫn giữ BFF/session HttpOnly: không bỏ lớp bảo vệ này khi Backend chưa hỗ trợ khôi phục phiên an toàn từ trình duyệt.

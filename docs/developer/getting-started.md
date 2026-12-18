@@ -42,3 +42,7 @@ pnpm build:offline
 
 test chạy tests/*.test.ts bằng Node test runner với experimental strip types; xem package.json để chạy suite riêng, ví dụ pnpm test:products, pnpm test:landing-checkout. Build offline kiểm tra khả năng build khi Backend không sẵn sàng, không chứng minh mọi tính năng chạy offline. Sau build có thể chạy pnpm start. Smoke test với Backend test là bước riêng; không tự tạo đơn trên production.
 
+
+### Chuẩn bị cho static export
+
+Dùng `NEXT_PUBLIC_BACKEND_BASE_URL` cho origin công khai, không có secret. `BACKEND_BASE_URL` vẫn có thể override phía Next.js server trong giai đoạn chuyển tiếp. `pnpm check:static-backend <frontend-origin>` kiểm tra CORS bằng GET/OPTIONS không tạo dữ liệu. Xem [static export migration](../static-export-migration.md); hiện vẫn dùng `pnpm dev` và Next.js server.

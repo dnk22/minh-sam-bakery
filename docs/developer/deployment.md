@@ -6,7 +6,7 @@ Vercel là môi trường tham khảo hiện tại, không phải yêu cầu b�
 
 ## Chuẩn bị và chạy
 
-Chọn host hỗ trợ Node.js tương thích với Next và pnpm trong repository; cài dependency bằng lockfile đã đồng bộ. Đặt BACKEND_BASE_URL rõ ràng trong build/runtime environment tùy cách host triển khai (không dùng secret frontend). Chạy:
+Chọn host hỗ trợ Node.js tương thích với Next và pnpm trong repository; cài dependency bằng lockfile đã đồng bộ. Đặt `NEXT_PUBLIC_BACKEND_BASE_URL` là origin công khai, không chứa secret; `BACKEND_BASE_URL` chỉ dùng nếu cần override cho Next.js server hiện tại. Chạy:
 
 ```bash
 pnpm build
@@ -33,3 +33,5 @@ Với port tùy chọn có thể truyền `pnpm start --port 3000` theo CLI Next
 
 Vercel/VPS/Docker/managed Node hosting chỉ là lựa chọn triển khai. Không thêm hướng dẫn provider cụ thể chưa kiểm thử. CI hiện kiểm tra PR/push main, không phải quy trình deploy chung. Xem [workflow](../../.github/workflows/ci.yml).
 
+
+Xem [static export migration](../static-export-migration.md) để biết phương án Vercel/Nginx, CORS, auth, redirect và các gate cần hoàn tất trước khi chuyển khỏi runtime hiện tại.

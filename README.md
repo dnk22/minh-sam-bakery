@@ -83,9 +83,10 @@ Trên Windows PowerShell có thể dùng `Copy-Item .env.example .env.local`.
 
 | Biến | Mục đích |
 | --- | --- |
-| `BACKEND_BASE_URL` | Origin Backend dùng server-side, theo [.env.example](.env.example). |
+| `NEXT_PUBLIC_BACKEND_BASE_URL` | Origin công khai, không chứa secret; mặc định theo [.env.example](.env.example). |
+| `BACKEND_BASE_URL` | Override tùy chọn cho Next.js server/BFF hiện tại; nếu bỏ trống dùng origin công khai. |
 
-Dùng Backend phù hợp với môi trường đang chạy. Auth production và tạo đơn yêu cầu HTTPS ở Backend. Không thêm tiền tố NEXT_PUBLIC_, không commit credentials, token hoặc file .env.local. Tránh thực hiện đơn thử hay thay đổi dữ liệu trên Backend production.
+Dùng Backend phù hợp với môi trường đang chạy. Auth production và tạo đơn yêu cầu HTTPS ở Backend. Không đặt credentials, token hay secret trong biến `NEXT_PUBLIC_*`; không commit `.env.local`. Tránh thực hiện đơn thử hay thay đổi dữ liệu trên Backend production.
 
 ### 4. Khởi chạy
 
@@ -97,6 +98,8 @@ pnpm dev
 - CMS: http://localhost:3000/cms/login
 
 Nếu port 3000 đã được sử dụng, xem địa chỉ thực tế trong terminal.
+
+Xem [Static export migration](docs/static-export-migration.md) để biết điều kiện Backend, CORS và lý do chưa bật chế độ static.
 
 ## Scripts và kiểm tra
 
