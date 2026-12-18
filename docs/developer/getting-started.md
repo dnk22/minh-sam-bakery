@@ -7,12 +7,12 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The default browser APIs are relative `/api/v1/**`. Local development uses an approved reverse proxy in front of Next dev, or a public read-only Backend origin override in `.env.local` where CORS allows it. Do not rely on Next Route Handlers. Cookie sessions and real checkout are locked unless built explicitly with the appropriate mode; no default access to production. The optional public origin is not a secret.
+The default browser APIs are relative `/api/v1/**`. Local development uses an approved reverse proxy in front of Next dev, or a public read-only Backend origin override in `.env.local` where CORS allows it. Do not rely on Next Route Handlers. SPA bearer sessions and real checkout are locked unless built explicitly with the appropriate mode; no default access to production. The optional public origin is not a secret.
 
 For browser testing against disposable fixtures and no real Backend:
 
 ```sh
-NEXT_PUBLIC_CMS_COOKIE_SESSION=fixture NEXT_PUBLIC_STATIC_CHECKOUT=fixture pnpm build
+NEXT_PUBLIC_CMS_AUTH_MODE=spa-fixture NEXT_PUBLIC_STATIC_CHECKOUT=fixture pnpm build
 pnpm verify:static
 cd tests/fixtures/static-routing-poc
 npm ci

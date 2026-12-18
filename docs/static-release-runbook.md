@@ -9,7 +9,10 @@ build with feature flags unset is also not evidence of real auth or checkout.
 Neither the fixture workflow nor this runbook implies approval to deploy.
 
 The separate **Static Release Candidate Gate** is fail-closed. It only checks
-documented readiness; it has no deploy, candidate build, or publish step.
+documented readiness before an exact-source candidate can build and generate a
+checksummed inventory in temporary runner storage. It has no deploy or publish
+step. No candidate bytes leave that runner before the exact-byte staging
+attestation integration is reviewed and connected.
 `deploy/static-release-gate.json` intentionally contains no origin or acceptance
 records. The staging environment/reviewer settings and default-branch workflow
 registration must be verified separately; no changes to either were made here.
@@ -19,23 +22,33 @@ dispatchable or its environment protected.
 When the Backend and release owners provide an isolated HTTPS environment and
 acceptance evidence:
 
-1. Record actual FA-02–04 and FA-10 results (including account isolation, lost
-   refresh and ambiguous checkout), the FA-05 owner decision and approval as a
-   SHA-pinned Markdown evidence link. A reviewed gate update must name the exact
-   eligible source SHA, not a moving branch. Keep fixtures and launch artifacts
-   separate. The protected staging environment must restrict branch, host,
-   reviewers and access; the repo-owned host allowlist and environment host
-   value must agree. No secret goes in `NEXT_PUBLIC_*`.
+1. Record actual FA-02–04, FA-06–09 and FA-10 results under the
+   [Phase 6.1 SPA acceptance matrix](static-export-backend-requirements.md#real-staging-acceptance-matrix-disposable-accounts-and-synthetic-orders),
+   the FA-05 SEO decision and approval in SHA-pinned Markdown. A reviewed
+   `acceptedContract` records `sourceSha`, `stagingOrigin`, `evidence`,
+   `authMode: "spa-bearer"` and `orderIdempotency` (`verified` or
+   `owner-accepted-residual-risk`). Required `gates` are:
+   `realSpaLoginRotationRecoveryAndRevocation`, `realRoleAndPrivateMedia`,
+   `realUploadsAndSyntheticCheckout`, `realOriginAndCsrf`,
+   `spaXssAndOwnerRiskAcceptance`, `seoDecision` and `backendAndOwnerApproval`.
+   The risk acceptance covers JS-readable refresh tokens and the reviewed staging
+   XSS/CSP mitigations, not just the decision to use SPA mode. Cookie-fixture
+   history and a fixture smoke run cannot satisfy these properties.
 2. Connect a reviewed exact-byte attestation flow before enabling publication.
    Only after the Backend acceptance gate passes, build the exact source with
-   the approved same-origin configuration and `verified-backend` gates. Record
-   a manifest with commit, artifact kind, public config, count, byte size and
-   every out file hash; record a trusted external digest of the manifest.
+   `NEXT_PUBLIC_CMS_AUTH_MODE=spa-bearer`, the explicitly approved same-origin
+   HTTPS configuration and separately approved checkout mode. The staging
+   environment must restrict branch, host, reviewers and access; the repo
+   allowlist, environment host and runtime origin must agree. No secret goes in
+   `NEXT_PUBLIC_*`. Record a manifest with commit, artifact kind, public config,
+   count, bytes and every output hash; record a trusted manifest digest.
 3. On approved staging HTTPS, point to those exact bytes, verify the serving
    release id and checksums, and run real smoke/regression with disposable
    identities and data, keeping the run and hashed manifest together. Must
-   include auth, role-changing permissions, media/upload, selected-item
-   checkout and rollback on that candidate. Do not regenerate after testing.
+   include real bearer auth/recovery/revocation, role changes, protected media
+   and upload, selected-item checkout and rollback. Test the report-only CSP
+   against the exact candidate; it observes but does not block scripts.
+   Do not regenerate after testing.
 4. Re-verify checksum against that evidence before uploading that **same**
    candidate with a release-specific name and longer approved retention (for
    example 30 days). The fixture artifact must never fill this role. Production
@@ -131,4 +144,7 @@ a production upstream or compatible live Backend.
    If host config changed, restore the reviewed matching Nginx config,
    syntax-check it before any reload, and rerun smoke. Rollback of static files
    does not undo orders, Backend config or DB writes. The owner must confirm
-   frontend/API compatibility before either activation or rollback.
+   frontend/API compatibility before either activation or rollback. Validate
+   the old release's independent auth bootstrap and require re-login when
+   session format changes; do not read SPA refresh tokens in a legacy BFF
+   flow or preserve them in migration/rollback scripts.

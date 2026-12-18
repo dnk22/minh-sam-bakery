@@ -14,7 +14,7 @@ const rules = [
   ["database-credentials", /(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s/:@]+:[^\s/@]+@[^\s/]+/i],
 ];
 const artifactRules = [
-  ["fixture-account-material", /fixture-session-secret|bakery-fixture-access|bakery-fixture-person@example\.test/i],
+  ["fixture-account-material", /fixture-session-secret|bakery-fixture-(?:access|refresh)|bakery-fixture-person@example\.test/i],
 ];
 
 export function secretRules(content, artifact = false, knownValues = []) {

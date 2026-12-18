@@ -1,5 +1,10 @@
 # CMS session recovery
 
+> Historical design/evidence. For the current static CMS SPA bearer mode and
+> release gates, use [Phase 6.1](static-export-completion-roadmap.md#phase-61--spa-authentication-compatibility-owner-approved-temporary-architecture)
+> and the [Backend acceptance matrix](static-export-backend-requirements.md).
+> Earlier cookie-specific requirements below are not active for this mode.
+
 - A protected BFF 401 starts one shared browser refresh sequence. Other protected requests wait; successful recovery replays GET and pre-operation rejected mutations once, preserving method/body/abort signal. A mutation 401 after dispatch is ambiguous and must not be replayed automatically.
 - Global native modal uses the existing CMS theme, a Zustand vanilla store and no retry/close buttons. Maximum three POST attempts total, immediate then 1s/2s backoff. Terminal 401/423/403 returns to login immediately; retryable 429/network/5xx/invalid response follows bounded backoff. Retry-After is forwarded from Backend where available; values above 30s end recovery instead of retrying earlier.
 - Same-tab single flight and Web Locks + non-secret localStorage completion/scope metadata deduplicate concurrent cross-tab requests. Without Web Locks or storage support, cross-tab guarantees degrade; same-tab serialization remains. Login/logout take the same lock and invalidate the scope, preventing replay from a known old session.

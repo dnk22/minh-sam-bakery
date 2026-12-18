@@ -25,7 +25,7 @@ Chạy quality gate ở [getting started](getting-started.md); test tự động
 | --- | --- |
 | Install/build fail | Kiểm tra Node/pnpm, packageManager, lockfile, lỗi đầu tiên trong log. CI đang lệch pnpm; không bỏ qua frozen lockfile vĩnh viễn. |
 | Backend không phản hồi | Xác minh BACKEND_BASE_URL, DNS/HTTPS, HTTP status, timeout và logs; xem src/lib/api/transport.ts. Không tăng timeout vô hạn. |
-| CMS mất session | Kiểm tra cookie, same-origin, Backend refresh/me; đọc session recovery. Không bypass auth hoặc log token. |
+| CMS mất session | Kiểm tra phiên của tab, same-origin, Backend refresh/me; đọc session recovery. Không bypass auth hoặc log token. |
 | Ảnh lúc hiện lúc mất | Kiểm tra URL gốc bằng GET, status 404/403, content type, storage, cache; nếu URL gốc 404 thì xử lý Backend/storage trước. Nếu 200, kiểm tra resolver/CSS/browser. Fallback chỉ cải thiện UI. |
 | Dữ liệu CMS cũ | Kiểm tra query key, invalidate mutation, filter; nếu Landing cũ kiểm tra cache tag/server revalidation riêng. |
 | QR lỗi | Kiểm tra public payment-qr BFF, cấu hình CMS và ảnh; delivery không thể tự chuyển sang AT_STORE. |

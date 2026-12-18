@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 const featureRef = "refs/heads/feat/static-export";
 const shaPattern = /^[0-9a-f]{40}$/;
 const requiredEvidence = [
-  "realCookieRotationAndRecovery", "realRoleAndPrivateMedia", "realUploadsAndSyntheticCheckout",
-  "realOriginAndCsrf", "seoDecision", "backendAndOwnerApproval",
+  "realSpaLoginRotationRecoveryAndRevocation", "realRoleAndPrivateMedia", "realUploadsAndSyntheticCheckout",
+  "realOriginAndCsrf", "spaXssAndOwnerRiskAcceptance", "seoDecision", "backendAndOwnerApproval",
 ];
 
 function isIsolatedHttpsOrigin(value) {
@@ -29,7 +29,8 @@ export function checkReleaseGate(config, { ref, stagingOrigin, sha } = {}) {
     return "No explicitly approved isolated HTTPS staging origin";
   }
   const accepted = config.acceptedContract;
-  if (accepted?.stagingOrigin !== stagingOrigin || accepted.sourceSha !== sha ||
+  if (accepted?.authMode !== "spa-bearer" || accepted.stagingOrigin !== stagingOrigin || accepted.sourceSha !== sha ||
+      !["verified", "owner-accepted-residual-risk"].includes(accepted.orderIdempotency) ||
       !/^https:\/\/github\.com\/dnk22\/minh-sam-bakery\/blob\/[0-9a-f]{40}\/docs\/[a-z0-9/_-]+\.md(?:#[a-z0-9-]+)?$/i.test(accepted.evidence ?? "") ||
       !requiredEvidence.every(item => accepted.gates?.[item] === true)) {
     return "Missing SHA-bound staging contract evidence and approvals";

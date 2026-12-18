@@ -13,16 +13,37 @@ const input = { ref: "refs/heads/feat/static-export", sha, stagingOrigin };
 test("release gate denies the default config, wrong branch/origin/revision and incomplete evidence", () => {
   assert.match(checkReleaseGate({ approvedStagingOrigins: [], acceptedContract: null }, input) ?? "", /No explicitly approved/);
   const acceptedContract = {
+    authMode: "spa-bearer",
+    orderIdempotency: "verified",
     stagingOrigin,
     sourceSha: sha,
     evidence: `https://github.com/dnk22/minh-sam-bakery/blob/${"e".repeat(40)}/docs/staging-acceptance.md`,
     gates: {
-      realCookieRotationAndRecovery: true, realRoleAndPrivateMedia: true, realUploadsAndSyntheticCheckout: true,
-      realOriginAndCsrf: true, seoDecision: true, backendAndOwnerApproval: true,
+      realSpaLoginRotationRecoveryAndRevocation: true,
+      realRoleAndPrivateMedia: true,
+      realUploadsAndSyntheticCheckout: true,
+      realOriginAndCsrf: true,
+      spaXssAndOwnerRiskAcceptance: true,
+      seoDecision: true,
+      backendAndOwnerApproval: true,
     },
   };
   const config = { approvedStagingOrigins: [stagingOrigin], acceptedContract };
   assert.equal(checkReleaseGate(config, input), null);
+  assert.equal(checkReleaseGate({
+    ...config,
+    acceptedContract: { ...acceptedContract, orderIdempotency: "owner-accepted-residual-risk" },
+  }, input), null);
+  assert.notEqual(checkReleaseGate({
+    ...config,
+    acceptedContract: { ...acceptedContract, orderIdempotency: "unknown" },
+  }, input), null);
+  for (const authMode of ["cookie", "spa-fixture", undefined]) {
+    assert.notEqual(checkReleaseGate({
+      ...config,
+      acceptedContract: { ...acceptedContract, authMode },
+    }, input), null);
+  }
   assert.notEqual(checkReleaseGate(config, { ...input, ref: "refs/heads/main" }), null);
   assert.notEqual(checkReleaseGate(config, { ...input, sha: "f".repeat(40) }), null);
   assert.notEqual(checkReleaseGate(config, { ...input, stagingOrigin: stagingOrigin + "/" }), null);
@@ -35,7 +56,14 @@ test("release gate denies the default config, wrong branch/origin/revision and i
     ...config,
     acceptedContract: {
       ...acceptedContract,
-      gates: { ...acceptedContract.gates, realCookieRotationAndRecovery: false },
+      gates: { ...acceptedContract.gates, realSpaLoginRotationRecoveryAndRevocation: false },
+    },
+  }, input), null);
+  assert.notEqual(checkReleaseGate({
+    ...config,
+    acceptedContract: {
+      ...acceptedContract,
+      gates: { ...acceptedContract.gates, spaXssAndOwnerRiskAcceptance: false },
     },
   }, input), null);
 });

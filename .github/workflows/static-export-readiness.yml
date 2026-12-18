@@ -38,13 +38,13 @@ jobs:
       - name: Build full static CMS and Landing (fixture-safe)
         run: pnpm build
         env:
-          NEXT_PUBLIC_CMS_COOKIE_SESSION: fixture
+          NEXT_PUBLIC_CMS_AUTH_MODE: spa-fixture
           NEXT_PUBLIC_STATIC_CHECKOUT: fixture
       - name: Stage and inventory the exact browser-tested build
         run: |
           mkdir -p "${RUNNER_TEMP}/bakery-static"
           cp -a out deploy "${RUNNER_TEMP}/bakery-static/"
-          cp docs/static-export-backend-requirements.md "${RUNNER_TEMP}/bakery-static/"
+          cp docs/static-export-backend-requirements.md docs/static-release-runbook.md "${RUNNER_TEMP}/bakery-static/"
           STATIC_ARTIFACT_KIND=fixture STATIC_MANIFEST_PATH="${RUNNER_TEMP}/bakery-static/manifest.json" pnpm verify:static
       - name: Browser test from the staged static files, against disposable Backend fixtures
         working-directory: tests/fixtures/static-routing-poc
@@ -65,7 +65,7 @@ jobs:
       - name: Scan and checksum the exact fixture package
         run: |
           node scripts/check-static-secrets.mjs --artifact "${RUNNER_TEMP}/bakery-static"
-          (cd "${RUNNER_TEMP}/bakery-static" && find out deploy manifest.json performance.json static-export-backend-requirements.md -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
+          (cd "${RUNNER_TEMP}/bakery-static" && find out deploy manifest.json performance.json static-export-backend-requirements.md static-release-runbook.md -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
       - name: Upload full application fixture (never a release candidate)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

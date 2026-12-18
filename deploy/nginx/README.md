@@ -13,8 +13,12 @@ certificate verification and SNI to the actual upstream DNS name before use.
 - Landing, CMS and Next RSC payloads are served from exact export paths.
   Page HTML uses revalidation; fingerprinted Next files have a one-year cache
   with the immutable directive. A missing Next asset is not served the app shell.
-- Only `/api/v1/` goes upstream. Nginx preserves path, method, query, cookies,
-  Authorization and Backend status; it does not mint cookies or implement auth.
+- Versioned `/api/v1/` routes go upstream. Nginx preserves path, method, query,
+  JSON body, Origin, Authorization and Backend status; it does not mint
+  credentials, transform auth responses or implement auth. Phase 6.1 SPA
+  auth sends no cookies and uses the existing bearer/JSON flow; preserve
+  request credentials only in transit to the actual private Backend listener.
+  Do not log Authorization, Cookie, refresh bodies, or response tokens.
   All non-v1 API paths return 404 without a frontend fallback.
   Review the deployed Backend's public endpoint inventory; internal/admin/docs
   operations must not be available under this exposed prefix. Use a stricter
@@ -40,7 +44,9 @@ certificate verification and SNI to the actual upstream DNS name before use.
 2. Check direct and refresh navigation, path-qualified RSC and asset reads
    (missing asset → 404), and passed-through API errors. Validate authentication,
    permissions, upload limits and checkout using staging data only. A mock
-   upstream does not verify real backend cookie/session behavior.
+   upstream does not verify real Backend bearer rotation, revocation or ACLs.
+   Use [the SPA acceptance matrix](../../docs/static-export-backend-requirements.md#real-staging-acceptance-matrix-disposable-accounts-and-synthetic-orders)
+   and release controls before staging or activation.
 3. Deploy the versioned artifact only after approval. Retain the previous export
    and Nginx configuration. Make the current root switch atomic and use
    `nginx -t` before reloading any proxy changes. If frontend/API contract or
@@ -58,4 +64,16 @@ The example further allowlists the API families used by current frontend adapter
 
 The branch now generates application `out/`. In staging, test with the actual output: `NGINX_BIN=nginx node scripts/verify-nginx-static.mjs`. This loopback test checks HTTPS syntax, the temporary legacy map, RSC/static files, protected-media forwarding, 401 and cache behaviour using a disposable upstream. It does not validate the real VPS or API.
 
-The image namespace proxies only reads; the Backend must enforce ACLs and separate public from private assets. Never configure direct file access to a private receipt/upload directory. The CSP is a baseline (object, framing, base and form restrictions), not a claim that Next inline scripts have been restricted with hashes. Review the full policy with the production host. Enable the optional legacy redirects only as part of the reviewed staging configuration; keep them temporary until owner approval.
+The image namespace proxies only reads, suppresses cookies and applies a media
+CSP sandbox; the Backend must enforce ACLs and separate public/private assets.
+Never configure direct file access to private receipt/upload storage. The
+enforced CSP supplies baseline object/framing/base/form restrictions, and the
+strict script/style policy is **Report-Only**. The temporary SPA refresh token is
+readable by same-origin scripts. Verify hydration, actual content, script/font/
+image origins, and CSP violations on approved staging; do not present
+Report-Only as enforced XSS protection. Preserve active-content sanitizers,
+same-origin restrictions and media sandbox. If collecting CSP reports, use an
+approved redacted process that does not capture credentials.
+Enable legacy redirects only in reviewed staging and keep them temporary until
+separately approved. See [the release runbook](../../docs/static-release-runbook.md)
+for artifact separation, trusted digests, retained assets and rollback.

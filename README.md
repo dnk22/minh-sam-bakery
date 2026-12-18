@@ -35,7 +35,7 @@
 
 ## Kiến trúc và chạy local
 
-Nginx phục vụ HTML/RSC/JS/CSS từ `out/` và reverse proxy `/api/v1/`, `/uploads/` đến Backend riêng. CMS và Landing đọc dữ liệu nghiệp vụ ở browser, không dùng Next BFF hoặc Next server sau build. Backend chịu trách nhiệm session cookie HttpOnly, kiểm tra quyền, Origin/CSRF và dữ liệu giao dịch. Browser giữ access token trong bộ nhớ và không lưu refresh token.
+Nginx phục vụ HTML/RSC/JS/CSS từ `out/` và reverse proxy `/api/v1/`, `/uploads/` đến Backend riêng. CMS và Landing đọc dữ liệu nghiệp vụ ở browser, không dùng Next BFF hoặc Next server sau build. CMS dùng hợp đồng Bearer/JSON của Backend, không dùng cookie. Access token chỉ ở bộ nhớ; refresh token chỉ ở `sessionStorage` của tab để khôi phục khi reload. Đây là quyết định tương thích tạm thời: XSS cùng origin có thể đọc refresh token. Backend vẫn chịu trách nhiệm phân quyền, Origin và xác thực dữ liệu giao dịch.
 
 ```sh
 git clone https://github.com/dnk22/minh-sam-bakery.git
@@ -118,7 +118,7 @@ Xem [Documentation index](docs/README.md) để biết tài liệu hiện có v�
 | --- | --- |
 | Không chạy được install/build | Node.js, pnpm, lockfile, output TypeScript/ESLint |
 | Không gọi được API | Proxy same-origin, NEXT_PUBLIC_BACKEND_BASE_URL và tình trạng Backend |
-| Không đăng nhập được CMS | Tài khoản hợp lệ, cookie, Backend auth; không bypass bảo mật |
+| Không đăng nhập được CMS | Tài khoản hợp lệ, phiên của tab, Backend Bearer/JSON; không bypass bảo mật |
 | Ảnh không hiển thị | URL ảnh gốc, HTTP status, storage Backend và cache; fallback không khôi phục file đã mất |
 | QR không khả dụng | Cấu hình QR và trạng thái API; kiểm tra lại phương thức nhận bánh |
 | Đơn hàng chưa rõ kết quả | Đối chiếu đơn trong CMS/Backend trước khi gửi lại để tránh đơn trùng |

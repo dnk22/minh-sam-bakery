@@ -30,7 +30,7 @@ for (const path of (await readdir(root, { recursive: true })).sort()) {
   }
   const content = await readFile(join(root, path));
   if (/\.(?:html|js|txt|json)$/.test(path) &&
-      /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|fixture-session-secret|bakery-fixture-access|bakery-fixture-person@example\.test/.test(content.toString())) {
+      /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|fixture-session-secret|bakery-fixture-(?:access|refresh)|bakery-fixture-person@example\.test/.test(content.toString())) {
     throw new Error(`Fixture or credential in export: ${path}`);
   }
   bytes += info.size;
@@ -38,9 +38,17 @@ for (const path of (await readdir(root, { recursive: true })).sort()) {
 }
 if (!files.some(entry => /^_next\/static\/.+\.js$/.test(entry.path))) throw new Error("Missing Next static bundles");
 const fixture = process.env.STATIC_ARTIFACT_KIND === "fixture";
+const candidate = process.env.STATIC_ARTIFACT_KIND === "staging-candidate-unpublished";
+const candidateOrigin = candidate ? new URL(process.env.APPROVED_STAGING_ORIGIN) : null;
+if (candidateOrigin && (candidateOrigin.protocol !== "https:" ||
+    candidateOrigin.origin !== process.env.APPROVED_STAGING_ORIGIN ||
+    /^(?:www\.)?minhsambakery\.vn$/.test(candidateOrigin.hostname))) {
+  throw new Error("Expected an isolated candidate HTTPS origin");
+}
 const manifest = { sha: process.env.GITHUB_SHA ?? null,
-  artifactKind: fixture ? "fixture" : "validation-only",
-  ...(fixture ? { publicConfig: { api: "same-origin", auth: "loopback-only", checkout: "loopback-only" }, productionReady: false } : {}),
+  artifactKind: fixture ? "fixture" : candidate ? "staging-candidate-unpublished" : "validation-only",
+  ...(fixture ? { publicConfig: { api: "same-origin", auth: "spa-bearer-loopback-only", checkout: "loopback-only" }, productionReady: false } : {}),
+  ...(candidateOrigin ? { publicConfig: { origin: candidateOrigin.origin, api: "same-origin", auth: "spa-bearer", checkout: "verified-backend" }, productionReady: false } : {}),
   count: files.length, bytes, files };
 if (process.env.STATIC_MANIFEST_PATH) await writeFile(process.env.STATIC_MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n");
 console.log(`Static output verified: ${files.length} files, ${bytes} bytes, ${routes.length} HTML/RSC entrypoints.`);

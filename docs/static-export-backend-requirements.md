@@ -15,39 +15,107 @@ The checked-in [OpenAPI](../minh-sam-openapi.json) and [former Next adapter](htt
 | Uploads | `POST /api/v1/uploads/images`, multipart with bearer. Confirm exact allowed folders, policy sizes and access URLs in staging. |
 | Public | `/api/v1/public/**`, including categories, catalog, published articles, theme, payment and order flows; order creation is a JSON POST. Confirm upload and QR contracts against the checkout adapters, not merely CORS. |
 
-The OpenAPI declares JWT bearer access tokens. Refresh tokens are documented as opaque strings to the client; their encoding, actual TTL and server rotation/revocation guarantees were not verified without Backend source/staging. The example access-token expiration is not a production guarantee. No cookie response contract exists in OpenAPI. Next's BFF currently reads the JSON tokens and issues its own HttpOnly cookies. Auditing the plausible Backend repository did not return readable source; no Backend repository, settings, or production data were changed.
+The OpenAPI declares JWT bearer access tokens, opaque refresh strings from the
+client's perspective, and a duration string for `expiresIn` (sample `15m`, not a
+production TTL guarantee). The pre-export Next BFF read the JSON tokens and
+issued its own HttpOnly cookies; no Backend cookie contract was part of the
+documented API. Backend source, production settings and credentials were not
+available and were not modified.
 
-On 2026-12-18, same-origin admission on the public API host returned JSON 200 for categories and JSON 401 for anonymous current user. This proves endpoint reachability and absence of anonymous access to that response; it does not prove the proposed upstream topology, credentialed login, cookie rotation, authorization or full static deployment. Cross-origin readiness previously failed for approved probes and remains required only for different-origin environments.
+The December 18 read-only same-origin probe previously returned JSON 200 for
+public categories and JSON 401 for anonymous current user. That proves endpoint
+reachability and that the anonymous response contained no user data, not the
+actual staged login, rotation, revocation or resource authorization contracts.
+Cross-origin probes are required only for a genuinely separate origin.
 
-## Required Backend contract (proposal until approved and implemented)
+## Active contract: owner-approved temporary SPA bearer mode
 
-1. Give browser CMS login/recovery/logout a documented cookie-session contract. Backward-compatible endpoints or a versioned mode are acceptable. Publish the final OpenAPI and safe fixture response schemas; do not infer names or shapes from the example proposal.
-2. On login, server sets a host-only `HttpOnly; Secure` refresh/session cookie and returns an access token and user only if bearer remains necessary. Do not include refresh values in browser-facing JSON. Align SameSite with topology (prefer Lax/Strict on same-origin as flows permit), choose the narrowest applicable path such as the auth prefix if resource APIs use bearer, and ensure logout deletes the exact same cookie. Confirm max-age, absolute/idle TTL, rollout and rollback compatibility with existing BFF.
-3. Recovery must work with empty JS memory after hard refresh. Specify whether a non-rotating bootstrap/status endpoint is available; otherwise document rotation, replay and safe handling of concurrent tabs and a lost refresh reply. Revoke the correct session on logout even with an expired bearer, and distinguish confirmed revocation from an unverified result; browser can discard local state immediately without misreporting Backend revocation.
-4. Require HTTPS, enforce a precise trusted-Origin/CSRF policy on cookie-bearing mutations, reject untrusted Origin including login CSRF, and use a server-side CSRF token or equivalent proven mitigation where needed. Define how browser same-origin requests provide the CSRF value. CORS is not CSRF protection. Return `Cache-Control: no-store` for auth and private API; retain actual 401/403 status and envelope, including error handling when access/multipart requests fail. Backend must enforce resource + action for all protected endpoints, including preview and protected images; hiding controls is not authorization.
-5. For staging/dev only if origins differ: allow approved exact origins and required methods, `Authorization` and `Content-Type` headers, handle unauthenticated OPTIONS, set `Vary: Origin` as applicable and return CORS headers on errors. Credentialed cross-origin traffic cannot use `*`. Do not design around third-party cookies for production: Nginx routes same-origin.
-6. Inventory the exact API endpoints and assets to expose. Origin upstream must be the approved private Backend target, never the public frontend DNS name. Decide whether any storage/media URL needs an explicit safe proxy route. Require separate acceptance for rate limits, upload limits, client aborts, health and observability; no tokens/PII in logs. Preserve order-origin validation/payload checks and no ambiguous mutation retries when removing the checkout BFF.
+Phase 6.1 reuses the documented JSON/Bearer flow in the table above and removes
+the former Phase 3/6 requirement for a new cookie API. The confirmed existing
+contract is the goal: do not invent an endpoint, grant, or payload field if
+Swagger and real staging disagree. No Backend changes are required merely to
+adopt a compatible contract, and no Backend changes are requested here.
 
-## Acceptance matrix (disposable staging accounts and data)
+- `NEXT_PUBLIC_CMS_AUTH_MODE=spa-fixture` permits the disposable contract mock
+  only on loopback. The real candidate must use `spa-bearer` on the exact
+  approved HTTPS same origin, with the independently gated checkout mode left
+  unchanged. Neither mode infers authorization from frontend data.
+- Auth requests do not attach cookies. Login and refresh validate the token pair
+  and expiry; login must verify current user before rendering protected UI;
+  hard-reload recovery refreshes using the tab token and rechecks `me` and
+  permission scope. No credentials in static HTML/config, authenticated query
+  state, logs or telemetry, URLs, IndexedDB, localStorage, or tab notifications.
+- Keep the bearer access token in memory, and store the refresh token only in
+  that tab's `sessionStorage` to allow a hard reload. Replace it on a successful
+  rotation; fail closed without recoverable storage/credentials. Do not promise
+  persistent login after tab closure. Same-origin JS, including XSS, can read
+  the refresh token. This is **not** equivalent to HttpOnly: keep rich-text,
+  URL and media hardening and review CSP against the exact staging candidate.
+- A successful explicit login announces a non-secret generation to invalidate
+  prior local sessions on that origin. Independent tabs without credentials
+  remain signed out. Browsers may give new opener/duplicate tabs a copy; they
+  cannot receive a rotated token from their sibling. Best-effort isolation,
+  response/permission fencing and fail-closed re-login are required. A single
+  tab losing refresh must not clear another tab's successful session.
+- Logout captures the current credentials only, clears local state/caches
+  immediately, sends bearer and JSON refresh token if possible, and reports
+  confirmed server revocation only on a valid `revoked: true` response.
+  Missing/expired bearer, false, timeout, lost reply and denial are unconfirmed;
+  do not fetch new tokens or blindly retry logout to manufacture confirmation.
+  A global local fence cannot prove every old Backend session has been revoked.
+- Require HTTPS, safe allowed Host/Origin policy and the actual Backend
+  protection appropriate to JSON bearer and public order/receipt writes.
+  Cookie attributes and cookie-specific CSRF are no longer bearer-mode release
+  requirements; this does not waive protections for any remaining ambient
+  credentials or anonymous form-abuse/Origin safeguards. Preserve 401/403/423,
+  no-store, and Backend object/action authorization. No token values in
+  transport, proxy or optional CSP reporting logs.
+- For different-origin staging/dev only, test approved exact CORS origins,
+  methods, `Authorization` / `Content-Type`, unauthenticated OPTIONS, errors
+  and `Vary: Origin` as applicable. Same-origin HTTPS proxying is the release
+  target and does not rely on third-party cookies.
 
-- Login returns expected user and no refresh token in response JSON. Browser verifies HttpOnly/Secure/SameSite/Path, production host-only scope and clean logout deletion; no credentials are exposed to JS-readable persistence or build artifacts.
-- Refresh/bootstrap from a clean tab, hard reload and concurrent tabs. Expired bearer, expired or revoked cookie, network failure, lost reply and token replay simulation: no infinite retry or old principal resurrection. Verify closed/locked accounts and lost refresh race; rotate or use non-rotating bootstrap according to the signed-off contract.
-- Anonymous protected read and mutation → 401; authenticated missing role/action → 403; permitted user can operate only on allowed resources. Draft theme and protected assets never become public. Session switch/logout invalidates authenticated query cache and fences in-flight responses, including across tabs; only non-secret synchronization signals.
-- Origin/CSRF negatives for login/refresh/logout and writes, allowed same-origin positives; cross-origin allowed/denied preflights separately. Verify JSON 401/403 and no-store through Nginx rather than treating HTML/404 as empty state. No proxy retries on ambiguous upload or order request.
-- Authorized multipart upload and harmless rejection cases, runtime public catalog/content and a post-build identifier, staging order/payment flow with fixtures only; no real payments or production mutation.
+## Real staging acceptance matrix (disposable accounts and synthetic orders)
+
+1. Verify all four auth endpoints through the approved Nginx/HTTPS host.
+   Confirm request JSON, envelope, expiry units/type, access/refresh rotation
+   and 401/403/423 with values redacted. Sign in, hard reload, change role and
+   demote the same account; only the current authorized UI and data may render.
+   Confirm cookies are not required for the bearer requests.
+2. Exercise blocked storage, clean independent/duplicate/opener tabs,
+   concurrent 401, rapid login/logout/account switching and stale responses.
+   Repeat with and without Web Locks and on Chromium and Safari/WebKit where
+   available. A dropped refresh response may leave the tab with a consumed
+   refresh token; it must stop and prompt re-login, not replay repeatedly or
+   copy tokens across tabs. Check rotated-token rejection in staging.
+3. With an active bearer verify confirmed revocation and denied later use of
+   that refresh token; repeat expiry/offline/timeout/denied scenarios and
+   confirm local clearing is not mislabeled as server revocation. Inspect
+   fresh tabs, sensitive query cache, pending media reads and local session
+   signals without recording credentials. Verify response data/auth/private
+   resource headers remain `Cache-Control: no-store` behind the proxy.
+4. Verify anonymous/forbidden/cross-account and revoked requests against the
+   signed-off endpoint and asset matrix. Exercise staged direct upload limits,
+   price/stock/totals recalculation, QR/payment proof, rate/abuse and ambiguous
+   order outcomes with synthetic data. Review report-only CSP for real pages,
+   script and rich-text behavior. Do not deploy an enforced policy without
+   review or claim report-only prevents credential theft.
+5. Record redacted evidence attached to staging host and exact source SHA.
+   Meet SEO and order-risk acceptance separately. If live behavior diverges
+   and cannot safely be supported in frontend, record the actual mismatch
+   rather than broadening the protocol or using a fixture as approval.
 
 ```sh
 pnpm check:static-backend https://minhsambakery.vn --same-origin
 NEXT_PUBLIC_BACKEND_BASE_URL=https://staging-api.example.com pnpm check:static-backend https://staging.example.com --cross-origin
 ```
 
-The checks are read-only reachability/CORS probes, not substitutes for this acceptance matrix. ### Candidate fixture protocol (not proof of Backend support)
-
-The candidate uses the documented auth paths with an explicitly gated cookie variant: login retains email/password and returns `accessToken`, `expiresIn`, `user` plus a Backend-owned cookie; refresh/logout POST an empty JSON object with that cookie. Refresh returns `accessToken`/expiry and then the browser verifies `GET /api/v1/auth/me` with Bearer. Logout requires confirmed `revoked`; otherwise the visible notification distinguishes local sign-out. The browser rejects a refresh token in JSON. Existing deployed JSON-pair endpoints have **not** been converted here. If staging delivers a different verified contract, adapt the single session adapter rather than add a permissive fallback.
+These versioned read-only reachability/CORS probes do not verify the staged
+contract and never create production orders or sessions.
 
 For private media, a same-origin read of the existing `/uploads/**` namespace carries bearer into Backend; data becomes a revocable image Blob, never a URL containing a credential. Backend must enforce per-resource ACLs for files, distinguish published assets from private order receipts, and reject direct anonymous private access. Do not serve an unrestricted static storage directory. Enforce draft theme mutation rules atomically at Backend, and preserve the replaced BFF's order payload/Origin/size and receipt MIME/signature/rate limits at Backend. The browser checks are not the security boundary.
 
-Do not opt in to `verified-backend` or cut over until approval and real staging tests. The loopback fixture gate cannot authorize a public origin.
+Do not publish a candidate or cut over until approval and real staging tests. The loopback fixture gate cannot authorize a public origin.
 
 ## Phase 6 contract decisions still owed by Backend/SEO owners
 
@@ -75,19 +143,15 @@ A concurrent same-key request must wait for or return a contractual in-progress 
 creating a second order. Persist deduplication and the order outcome in the same transaction,
 including across process restarts; define expiry handling and rate/abuse limits. Staging must
 demonstrate duplicate clicks across tabs, concurrent requests, payload mismatch, lost response
-and reload. No new header, mutation retry, or lookup endpoint is enabled by this branch until
-that contract is approved. Existing ambiguous-outcome lock stays in place; user should contact
-the store before placing a second order when the result is unknown.
+and reload. No new header, mutation retry, or lookup endpoint is enabled by this branch. Existing
+ambiguous-outcome lock stays in place; the user should contact the store before placing a
+second order when the result is unknown. If the existing API has no such contract, release
+requires explicit owner acceptance of the documented residual risk and proof of the actual
+front-end guard/hold behavior in staging.
 
-### Cross-tab rotation and failed sign-out
+### History
 
-Web Locks serialize operations only when supported and within the same browser origin; the
-fallback serializes one document, not multiple tabs. The Backend must handle concurrent cookie
-rotation and recovery after a lost response, and distinguish confirmed revocation from timeout,
-ambiguous result and an unavailable revocation service. Do not auto-retry a sign-out against
-a cookie that may now belong to another account. In the CMS an unconfirmed sign-out preserves
-the local fence and instructs the user to contact an administrator for urgent revocation.
-A positive Backend revocation result is shown only in the initiating tab and is not a security
-credential. Other tabs do not infer remote revocation. Test real Chromium and Safari/WebKit on
-the approved HTTPS host with separate accounts and cookies; retain cookie/CSRF flags and HTTP
-401/403/423 evidence with values redacted.
+The earlier cookie fixture and Backend cookie proposal at [Phase 6 checkpoint
+`47229a9`](https://github.com/dnk22/minh-sam-bakery/blob/47229a9cebf26b9be777742bd2ea1d819c6aeb77/docs/static-export-backend-requirements.md)
+are historical evidence. They do not apply to the active Phase 6.1 SPA release
+gate, and are not an active fallback.

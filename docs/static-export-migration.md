@@ -1,5 +1,10 @@
 # Minh Sâm Bakery — Static export migration
 
+> Historical design/evidence. For the current static CMS SPA bearer mode and
+> release gates, use [Phase 6.1](static-export-completion-roadmap.md#phase-61--spa-authentication-compatibility-owner-approved-temporary-architecture)
+> and the [Backend acceptance matrix](static-export-backend-requirements.md).
+> Earlier cookie-specific requirements below are not active for this mode.
+
 **Current candidate:** the migration branch now exports the full app. The old runtime is React/Next source history, not part of `out/`. See the [completion roadmap](static-export-completion-roadmap.md) for evidence and remaining release gates.
 
 ## Historical audit (pre-cutover)

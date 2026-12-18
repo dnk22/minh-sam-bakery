@@ -34,7 +34,26 @@ jobs:
         run: |
           node scripts/check-static-release-gate.mjs
           git merge-base --is-ancestor "$STATIC_CANDIDATE_SHA" "$GITHUB_SHA"
+      - name: Build and inventory only the admitted staging candidate
+        env:
+          APPROVED_STAGING_ORIGIN: ${{ vars.APPROVED_STAGING_ORIGIN }}
+          STATIC_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          git checkout --detach "$STATIC_CANDIDATE_SHA"
+          test "$(git rev-parse HEAD)" = "$STATIC_CANDIDATE_SHA"
+          npm install --global pnpm@12.23.0
+          pnpm install --frozen-lockfile
+          node scripts/check-static-secrets.mjs --source
+          node scripts/check-dependency-advisories.mjs
+          NEXT_PUBLIC_CMS_AUTH_MODE=spa-bearer NEXT_PUBLIC_STATIC_CHECKOUT=verified-backend NEXT_PUBLIC_BACKEND_BASE_URL= NEXT_PUBLIC_STATIC_APPROVED_ORIGIN="$APPROVED_STAGING_ORIGIN" pnpm build
+          mkdir -p "$RUNNER_TEMP/bakery-candidate"
+          cp -a out deploy "$RUNNER_TEMP/bakery-candidate/"
+          GITHUB_SHA="$STATIC_CANDIDATE_SHA" STATIC_ARTIFACT_KIND=staging-candidate-unpublished STATIC_MANIFEST_PATH="$RUNNER_TEMP/bakery-candidate/manifest.json" pnpm verify:static
+          node scripts/check-static-secrets.mjs --artifact "$RUNNER_TEMP/bakery-candidate"
+          (cd "$RUNNER_TEMP/bakery-candidate" && find out deploy manifest.json -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
+          sha256sum "$RUNNER_TEMP/bakery-candidate/manifest.json"
       - name: Keep publication closed until staged-byte attestation is connected
         run: |
-          echo "::error::No exact-byte staging attestation integration configured; no release build or upload performed."
+          echo "::error::No exact-byte staging attestation integration configured; candidate remains local to this runner; no upload performed."
           exit 1
