@@ -28,6 +28,15 @@ export function CmsAuthRuntime({ children }: { children: ReactNode }) {
       }
       principal = next;
     });
+    return clear;
+  }, [query]);
+  useObserveStaticCmsSession();
+  return children;
+}
+
+/** A protected entry point must notice both remote grants and browser session changes. */
+export function useObserveStaticCmsSession() {
+  useEffect(() => {
     window.addEventListener("storage", syncStaticSession);
     const revalidate = () => {
       if (document.visibilityState === "visible" && staticSession.snapshot().status === "authenticated")
@@ -37,13 +46,11 @@ export function CmsAuthRuntime({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", revalidate);
     void staticSession.start();
     return () => {
-      clear();
       window.removeEventListener("storage", syncStaticSession);
       window.removeEventListener("focus", revalidate);
       document.removeEventListener("visibilitychange", revalidate);
     };
-  }, [query]);
-  return children;
+  }, []);
 }
 
 export function CmsAuthLoading() {

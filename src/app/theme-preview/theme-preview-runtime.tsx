@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
 import HomePage from "@/app/(landing)/page";
-import { useStaticCmsSession } from "@/cms/features/auth/components/static-auth-runtime";
+import { useObserveStaticCmsSession, useStaticCmsSession } from "@/cms/features/auth/components/static-auth-runtime";
 import { getTheme } from "@/cms/features/themes/api/themes.client";
 import { LandingFooter } from "@/landing/components/layout/landing-footer";
 import { LandingHeader } from "@/landing/components/layout/landing-header";
@@ -16,7 +15,7 @@ import { parseStaticContentRoute } from "@/shared/routing/static-content-routes"
 import { parseThemeConfig } from "@/theme/contracts/theme-config.schema";
 import { resolveTheme } from "@/theme/runtime/resolve-theme";
 import { CmsApiError } from "@/cms/lib/api/errors";
-import { syncStaticSession, staticSession } from "@/cms/lib/api/static-runtime";
+import { authorizationScope } from "@/cms/features/auth/session/static-session";
 import type { CmsTheme } from "@/cms/features/themes/types";
 
 async function readTheme(id: string, signal: AbortSignal) {
@@ -46,15 +45,11 @@ function Preview({ theme }: { theme: CmsTheme }) {
 export function ThemePreviewRuntime() {
   const session = useStaticCmsSession();
   const resource = parseStaticContentRoute("themePreview", useSearchParams());
-  useEffect(() => {
-    window.addEventListener("storage", syncStaticSession);
-    void staticSession.start();
-    return () => window.removeEventListener("storage", syncStaticSession);
-  }, []);
+  useObserveStaticCmsSession();
   if (!resource) return <MissingContent />;
   if (session.status === "loading") return <p role="status">Đang xác minh phiên đăng nhập…</p>;
   if (session.status !== "authenticated") return <MissingContent />;
-  return <LandingQueries key={session.user.id}>
+  return <LandingQueries key={authorizationScope(session.user)}>
     <RuntimeContent resource={["preview", resource.id]} load={signal => readTheme(resource.id, signal)}
       loading={<p role="status">Đang tải bản xem trước…</p>} unavailable="Chưa thể tải bản xem trước">
       {theme => theme ? <Preview theme={theme} /> : <MissingContent />}
