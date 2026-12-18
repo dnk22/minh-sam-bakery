@@ -1,49 +1,24 @@
-# Architecture và source map
-
-[Developer Guide](README.md)
+# Architecture and source map
 
 ```mermaid
 flowchart LR
-  L[Landing] --> R[Next server / public BFF]
-  C[CMS browser] --> B[CMS BFF]
-  B --> A[Backend API]
-  R --> A
+  B[Browser: Landing + CMS] --> N[Nginx HTTPS]
+  N --> S[Exported HTML, RSC and assets]
+  N --> A[Private Backend API and image upstream]
+  A --> D[Database and storage]
 ```
 
-Một Next.js app, hai route group, không phải hai deployment bắt buộc. Route group trong ngoặc không xuất hiện trong URL.
-
-| Vị trí | Trách nhiệm |
+| Location | Responsibility |
 | --- | --- |
-| src/app/(landing) | Route công khai: danh mục, search, chi tiết, cart, checkout, journal |
-| src/app/(cms)/cms/(protected) | Route quản trị đã bảo vệ |
-| src/app/api/cms, src/app/api/public | Route Handler cùng origin |
-| src/cms/features | Domain CMS; API, hooks, components, schemas, lib, types |
-| src/cms/components | UI tái sử dụng, toolbar, table, modal, pagination, responsive collection |
-| src/landing/features | Catalog, search, product, cart, checkout, journal, banner, theme |
-| src/lib/api, src/lib/contracts | Transport, lỗi, hợp đồng dùng chung |
-| src/shared | Thành phần dùng chung hai bề mặt, page loading |
-| src/article | Contract, registry, sanitizer, renderer bài viết |
-| src/theme | Contract, color/font registry, presets, runtime |
-| src/proxy.ts | Next proxy |
-| tests, scripts | Kiểm tra và công cụ build |
+| `src/app/(landing)` | Fixed public pages and query shells; runtime data uses the Landing Query provider |
+| `src/app/(cms)/cms` | Fixed CMS shells; client session gate and feature modules |
+| `src/app/theme-preview` | Authenticated query shell, no public API for draft themes |
+| `src/lib/api` | Shared browser transport, cancellation, error normalization and asset pointers |
+| `src/cms/features/auth/session/static-session.ts` | Memory bearer, Backend-owned cookie recovery, single-flight retry and sign-out fence |
+| `src/shared/routing` | Canonical query-shell route builders |
+| `src/article`, `src/theme` | Shared article and theme validation/renderers |
+| `deploy/nginx` | Same-origin host and API policy |
 
-Đọc [AGENTS.md](../../AGENTS.md) trước khi thay đổi; sử dụng docs Next đi kèm node_modules/next/dist/docs. Component chỉ phụ trách presentation và local UI; hook phụ trách workflow, URL, form và server state; adapter phụ trách endpoint/mapping; schema validation; utils pure. Shared không import ngược feature. Component có CSS Module đặt cùng thư mục stylesheet.
+CMS stores server state in TanStack Query; logout or a principal switch clears the cache. Browser permissions are presentation only; authorization belongs to the Backend. Public business data is queried after hydration and never used to generate pages at build. The static shell uses Classic until the active Landing theme resolves; the CMS retains its default Amber bootstrap. Checkout retains its session and ambiguous-submit guard; no automatic write replay.
 
-## State và cache
-
-- CMS: [query provider](../../src/cms/providers/query-provider.tsx) dùng TanStack Query, staleTime 30 giây, gcTime 10 phút, không refetch khi window focus, mutation không retry; query retry có điều kiện và loại trừ lỗi session tương ứng. Không sao chép server state sang Zustand.
-- Ví dụ [product mutations](../../src/cms/features/products/hooks/use-product-mutations.ts): cập nhật/invalidate query keys list/detail sau thành công, toast, blocking mutation options.
-- Landing cart: [cart-store](../../src/landing/features/cart/store/cart-store.ts) persist Zustand, key minh-sam-cart-v1, version 2, skipHydration và migration. Line key theo productId/variantId; quantity hiện giới hạn 1–20. Kiểm tra hydration và migration nếu đổi schema.
-- Checkout: store và hooks trong src/landing/features/checkout; submission state theo session và attempt, không retry mù khi kết quả chưa xác minh.
-- Cache server khác query cache browser. Product create Route Handler revalidateTag catalog-products với profile max; không hứa cập nhật tức thời. Banner có helper revalidate riêng; active theme dùng cache tag và fallback Classic khi lỗi, negative cache ngắn. Kiểm tra tag của từng read/write path khi đổi chức năng.
-
-## Security boundary
-
-Backend origin và token ở server; browser dùng BFF cùng origin. Auth cookie HttpOnly, Secure production, SameSite=Lax. Protected routes cần xác minh session, mutation cần kiểm tra origin và validate server-side; Backend phải enforce quyền theo resource. Không tin input, giá, trạng thái hay permission chỉ từ browser. Xem [security audit](../cms-security-audit.md) và [session recovery](../cms-session-recovery.md) như tài liệu lịch sử, đối chiếu code hiện hành.
-
-
-## Chuẩn bị chuyển sang static export
-
-[Audit và checklist](../static-export-migration.md) ghi lại luồng Browser → transport → Backend mục tiêu. Kiến trúc đang chạy vẫn giữ BFF/session HttpOnly: không bỏ lớp bảo vệ này khi Backend chưa hỗ trợ khôi phục phiên an toàn từ trình duyệt.
-
-Phase 2 adds opt-in, tested shared browser transport for relative API paths, credentialed session calls and memory-only access tokens. It is not wired into existing CMS or Landing routes. See the [Backend handoff](../static-export-backend-requirements.md) and [routing decision](../static-export-routing-poc.md).
+No refresh token is stored in Web Storage, or in any JS-readable cookie. The non-secret sign-out/scope marker coordinates tabs; if storage is unavailable, the sign-out fence is document-local and confirmed revocation is especially important. See the [Backend handoff](../static-export-backend-requirements.md) and [completion roadmap](../static-export-completion-roadmap.md).

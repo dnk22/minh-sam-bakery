@@ -4,7 +4,7 @@
 
 Application branch `feat/static-export`; production target `https://minhsambakery.vn`. The new deployment model is Nginx serving static files and forwarding only the approved API namespace to a private Backend listener. It does not synthesize cookies, turn response JSON into a session, decide permissions or implement Next BFF recovery.
 
-The checked-in [OpenAPI](../minh-sam-openapi.json) and [current adapter](../src/cms/features/auth/api/auth.server.ts) agree on these contracts:
+The checked-in [OpenAPI](../minh-sam-openapi.json) and [former Next adapter](https://github.com/dnk22/minh-sam-bakery/blob/7393285c26e467b8fd7c6ddb8382617886fe5419/src/cms/features/auth/api/auth.server.ts) agree on these contracts:
 
 | Operation | Existing request and result |
 | --- | --- |
@@ -41,4 +41,10 @@ pnpm check:static-backend https://minhsambakery.vn --same-origin
 NEXT_PUBLIC_BACKEND_BASE_URL=https://staging-api.example.com pnpm check:static-backend https://staging.example.com --cross-origin
 ```
 
-The checks are read-only reachability/CORS probes, not substitutes for this acceptance matrix. The browser transport infrastructure accepts a recovery operation explicitly injected by the later integration; it does not invent an auth endpoint.
+The checks are read-only reachability/CORS probes, not substitutes for this acceptance matrix. ### Candidate fixture protocol (not proof of Backend support)
+
+The candidate uses the documented auth paths with an explicitly gated cookie variant: login retains email/password and returns `accessToken`, `expiresIn`, `user` plus a Backend-owned cookie; refresh/logout POST an empty JSON object with that cookie. Refresh returns `accessToken`/expiry and then the browser verifies `GET /api/v1/auth/me` with Bearer. Logout requires confirmed `revoked`; otherwise the visible notification distinguishes local sign-out. The browser rejects a refresh token in JSON. Existing deployed JSON-pair endpoints have **not** been converted here. If staging delivers a different verified contract, adapt the single session adapter rather than add a permissive fallback.
+
+For private media, a same-origin read of the existing `/uploads/**` namespace carries bearer into Backend; data becomes a revocable image Blob, never a URL containing a credential. Backend must enforce per-resource ACLs for files, distinguish published assets from private order receipts, and reject direct anonymous private access. Do not serve an unrestricted static storage directory. Enforce draft theme mutation rules atomically at Backend, and preserve the replaced BFF's order payload/Origin/size and receipt MIME/signature/rate limits at Backend. The browser checks are not the security boundary.
+
+Do not opt in to `verified-backend` or cut over until approval and real staging tests. The loopback fixture gate cannot authorize a public origin.

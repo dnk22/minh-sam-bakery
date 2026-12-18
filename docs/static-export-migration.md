@@ -1,6 +1,10 @@
 # Minh Sâm Bakery — Static export migration
 
-Audit baseline: `feat/static-export` at `b2c8e8a43c4d56276d9394ead9722dcffc020f92` (Next.js 16.4.6). Status: **blocked before browser cutover**. This branch still runs the existing Next.js server; it does not produce a deployable static release.
+**Current candidate:** the migration branch now exports the full app. The old runtime is React/Next source history, not part of `out/`. See the [completion roadmap](static-export-completion-roadmap.md) for evidence and remaining release gates.
+
+## Historical audit (pre-cutover)
+
+Audit baseline: `feat/static-export` at `b2c8e8a43c4d56276d9394ead9722dcffc020f92` (Next.js 16.4.6). The statements in this historical audit describe that revision, not the current candidate.
 
 ## Current architecture and affected areas
 

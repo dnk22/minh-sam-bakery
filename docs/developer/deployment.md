@@ -1,39 +1,24 @@
-# Deployment độc lập nền tảng
+# Static deployment (feature candidate)
 
-[Developer Guide](README.md)
+The build exports `out/`; there is no Next.js runtime on the host. Do not deploy this branch to production as part of validation.
 
-Vercel là môi trường tham khảo hiện tại, không phải yêu cầu bắt buộc. Backend và storage là dịch vụ riêng. Quy trình dưới đây là baseline Next.js server, chưa xác nhận đã triển khai trên VPS/container cụ thể.
+## Build and preview
 
-## Chuẩn bị và chạy
-
-Chọn host hỗ trợ Node.js tương thích với Next và pnpm trong repository; cài dependency bằng lockfile đã đồng bộ. Đặt `NEXT_PUBLIC_BACKEND_BASE_URL` là origin công khai, không chứa secret; `BACKEND_BASE_URL` chỉ dùng nếu cần override cho Next.js server hiện tại. Chạy:
-
-```bash
+```sh
+pnpm install --frozen-lockfile
 pnpm build
-pnpm start
+pnpm verify:static
+pnpm start   # loopback-only plain static HTTP; no API proxy
 ```
 
-Với port tùy chọn có thể truyền `pnpm start --port 3000` theo CLI Next; kiểm tra địa chỉ terminal. Không dùng static export vì có Route Handlers, server-only requests và CMS session. Không cam kết output standalone/Docker đã cấu hình: kiểm tra next.config.ts trước khi chọn packaging.
+Node 24 is for building only. `pnpm build:offline` cleans both build directories and checks zero Backend requests against an unavailable fixture. Google fonts may still require network access at build time. Do not publish the output of that probe: the test substitutes the public API base with a temporary address. CI stages and verifies the ordinary fixture-safe build before the offline probe.
 
-## Hạ tầng
+## Nginx and release controls
 
-- HTTPS cho frontend và Backend, reverse proxy chuyển đúng host/protocol, kiểm tra cookie Secure và same-origin. Không mở API nội bộ không cần thiết.
-- Process supervisor/container restart policy, log có lọc token/PII, health check HTTP không tạo mutation.
-- Storage ảnh lâu dài ở Backend; kiểm tra URL tuyệt đối/tương đối và CDN sau migration.
-- Với nhiều instance, xác minh cache invalidation giữa instance và refresh token rotation của Backend; không giả định cache/local state tự đồng bộ.
-- Kiểm tra build khi Backend offline bằng pnpm build:offline; runtime vẫn cần Backend cho nghiệp vụ.
+1. Review [the Nginx example](../../deploy/nginx/README.md). Use a versioned static directory, keep `out/` intact and verify its manifest. Point the static root at the new directory on **staging** only. Set a distinct approved upstream private listener, confirm host, HTTPS and proxy routing, and run `nginx -t`. Never point upstream back at the public domain.
+2. Keep HTML/RSC short-lived, hashed assets immutable and auth/API/private media uncached. No catch-all rewrite to `index.html`. With all new shells deployed, enable the legacy map's temporary 302s and verify that URL-encoded identity and supported query values survive the redirect.
+3. The CI artifact permits CMS and order mutations only on loopback with the disposable test proxy. To activate a real server, rebuild with `NEXT_PUBLIC_CMS_COOKIE_SESSION=verified-backend` and `NEXT_PUBLIC_STATIC_CHECKOUT=verified-backend` **only after** the [Backend staging gates](../static-export-backend-requirements.md) and separate approval. These public flags never grant authority or substitute for server-side validation.
+4. Check real account session recovery, roles, protected media, upload and checkout on staging with synthetic data. Approve the SEO changes before production.
+5. Roll back by reverting the static release root/legacy routing together; retain the prior working Next release until Backend compatibility is proven. Do not rewrite migration history or roll back Backend data as part of an ordinary frontend rollback.
 
-## Migration checklist
-
-1. Lưu commit release, cấu hình env, domain, DNS/SSL, Backend origin và quy trình rollback. Không copy secrets vào docs.
-2. Build/deploy staging ở host mới, kiểm tra CMS login/refresh/logout, public catalog, QR, ảnh, cache invalidation, mobile.
-3. Dùng dữ liệu test kiểm tra order create và CMS xử lý, không tạo đơn production; xác minh timeout, lỗi và logs.
-4. Chuyển domain sau khi staging đạt yêu cầu; theo dõi error/latency, giữ release trước để rollback.
-5. Rollback frontend về artifact/commit trước nếu cần; thay đổi Backend/schema cần kế hoạch tương thích riêng, không tự restore database.
-
-Vercel/VPS/Docker/managed Node hosting chỉ là lựa chọn triển khai. Không thêm hướng dẫn provider cụ thể chưa kiểm thử. CI hiện kiểm tra PR/push main, không phải quy trình deploy chung. Xem [workflow](../../.github/workflows/ci.yml).
-
-
-Xem [static export migration](../static-export-migration.md) để biết phương án Vercel/Nginx, CORS, auth, redirect và các gate cần hoàn tất trước khi chuyển khỏi runtime hiện tại.
-
-The approved future topology is same-origin [Nginx static files + private API upstream](../../deploy/nginx/README.md). The existing Next server is the rollbackable application runtime until the Backend cookie-session and module cutover gates are verified; the routing PoC artifact is not this application.
+Vercel or Cloudflare Pages can host plain static output in principle but this candidate was not deployed there. The real session and checkout target is **same-origin HTTPS through Nginx**, not a cross-site cookie setup. A static CDN by itself is insufficient for that Backend contract.

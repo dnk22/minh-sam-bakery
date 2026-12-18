@@ -56,8 +56,22 @@ try {
     mock.failPublic(false); await page.getByRole("button", { name: "Thử lại" }).click(); await heading("Nhật ký Runtime Fixture");
     report(`Missing vs outage and retry ${viewport.width}px`);
     if (viewport.width > 1000) {
-      await open(product);
-      await page.getByRole("button", { name: "ĐẶT HÀNG", exact: true }).first().click();
+      await open(category);
+      const add = page.getByRole("button", { name: "Thêm Bánh Vani Runtime Fixture vào giỏ hàng" }).first();
+      await add.click();
+      let variants = page.getByRole("dialog", { name: "Chọn loại" });
+      await variants.getByRole("radio", { name: /16 cm/ }).check();
+      await variants.getByRole("button", { name: "Thêm vào giỏ" }).click();
+      await add.click();
+      variants = page.getByRole("dialog", { name: "Chọn loại" });
+      await variants.getByRole("radio", { name: /20 cm/ }).check();
+      await variants.getByRole("button", { name: /Tăng số lượng/ }).click();
+      await variants.getByRole("button", { name: "Thêm vào giỏ" }).click();
+      await open("/don-hang/");
+      await page.getByRole("checkbox", { name: "Chọn tất cả sản phẩm trong giỏ" }).waitFor();
+      await page.getByRole("checkbox", { name: "Chọn tất cả sản phẩm trong giỏ" }).uncheck();
+      await page.getByRole("checkbox", { name: /Fixture 20 cm/ }).check();
+      await page.getByRole("button", { name: "Thanh toán (1)" }).click();
       await page.waitForURL(/\/thanh-toan(?:\/|$)/);
       await page.locator('[data-checkout-field="fullName"]').fill("Người đặt thử");
       await page.locator('[data-checkout-field="phone"]').fill("0901234567");
@@ -66,7 +80,7 @@ try {
       await heading("Đơn đặt bánh đã được ghi nhận");
       await page.getByText("fixture-order-only", { exact: true }).waitFor();
       assert.equal(mock.seen.filter(item => item.path === "/api/v1/public/orders/create").length, 1);
-      report("Synthetic pickup order and receipt through browser; exactly one write");
+      report("Two variants persisted in cart; selected quantity alone submitted; one synthetic pickup order");
     }
     const unauth = await context.request.get(base + "/cms/products/");
     const html = await unauth.text();
@@ -86,6 +100,30 @@ try {
     mock.expireBearer();
     await page.reload();
     await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    if (viewport.width > 1000) {
+      const routes = [
+        ["/cms/", "/api/v1/reports/dashboard"],
+        ["/cms/categories/", "/api/v1/categories"],
+        ["/cms/orders/pending/", "/api/v1/orders"],
+        ["/cms/orders/history/", "/api/v1/orders/history"],
+        ["/cms/posts/", "/api/v1/posts"],
+        ["/cms/themes/", "/api/v1/themes"],
+        ["/cms/users/", "/api/v1/users"],
+        ["/cms/banners/", "/api/v1/banners"],
+        ["/cms/notifications/", "/api/v1/notifications"],
+        ["/cms/system-configs/", "/api/v1/system-configs"],
+        ["/cms/roles/", "/api/v1/roles"],
+      ];
+      for (const [route, endpoint] of routes) {
+        const response = page.waitForResponse(result => new URL(result.url()).pathname === endpoint);
+        await open(route);
+        assert.equal((await response).status(), endpoint.endsWith("/roles") ? 403 : 200, endpoint);
+        await page.getByRole("button", { name: "Mở menu tài khoản" }).waitFor();
+      }
+      await open("/cms/settings/appearance/");
+      await page.getByRole("button", { name: "Mở menu tài khoản" }).waitFor();
+      report("Twelve direct CMS screens and Backend-enforced role denial");
+    }
     await open(preview);
     await page.getByText("Preview: Theme Runtime Fixture").waitFor();
     await open("/cms/products/");

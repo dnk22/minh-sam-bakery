@@ -31,9 +31,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Setup pnpm
-        run: npm install --global pnpm@11.18.0
+        run: npm install --global pnpm@12.23.0
       - name: Get pnpm store
         id: pnpm-store
         shell: bash
@@ -42,12 +42,12 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-node22-pnpm11-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-node24-pnpm12-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-node22-pnpm11-
+            ${{ runner.os }}-node24-pnpm12-
       - name: Install dependencies
         id: install
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: TypeScript
         run: pnpm typecheck
       - name: ESLint
@@ -61,8 +61,8 @@ jobs:
         run: pnpm validate:navigation
       - name: Production build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm build
+        run: pnpm build && pnpm verify:static
 
       - name: Offline backend build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm build:offline
+        run: pnpm build:offline && pnpm verify:static

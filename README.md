@@ -14,12 +14,12 @@
 | --- | --- |
 | `/` — Trang chủ | `/cms/login` — Đăng nhập |
 | `/danh-muc` — Danh mục | `/cms` — Dashboard |
-| `/danh-muc/[categorySlug]` — Sản phẩm theo danh mục | `/cms/categories`, `/cms/products` |
-| `/danh-muc/[categorySlug]/[productSlug]` — Chi tiết | `/cms/posts`, `/cms/banners`, `/cms/themes` |
+| `/danh-muc/chi-tiet/?slug=...` — Sản phẩm theo danh mục | `/cms/categories`, `/cms/products` |
+| `/danh-muc/san-pham/?category=...&slug=...` — Chi tiết | `/cms/posts`, `/cms/banners`, `/cms/themes` |
 | `/tim-kiem` — Tìm kiếm | `/cms/orders/pending`, `/cms/orders/delivery`, `/cms/orders/completed`, `/cms/orders/history` |
 | `/don-hang` — Giỏ hàng | `/cms/qr-payment`, `/cms/notifications` |
 | `/thanh-toan` — Checkout | `/cms/users`, `/cms/roles` |
-| `/tin-tuc`, `/tin-tuc/[slug]` | `/cms/system-configs`, `/cms/settings` |
+| `/tin-tuc`, `/tin-tuc/chi-tiet/?slug=...` | `/cms/system-configs`, `/cms/settings` |
 | `/ve-minh-sam` — Giới thiệu | |
 
 ## Technology stack
@@ -33,73 +33,19 @@
 | UI và dữ liệu | Radix UI, TanStack Table, Tiptap, Recharts |
 | Package manager | pnpm — xem `packageManager` trong [package.json](package.json) |
 
-## Kiến trúc
+## Kiến trúc và chạy local
 
-```mermaid
-flowchart LR
-    Customer[Khách hàng] --> Landing[Next.js Landing]
-    Staff[Nhân viên] --> CMS[Next.js CMS]
-    Landing --> Server[Next.js server / Route Handlers]
-    CMS --> Server
-    Server --> BE[Backend API riêng]
-```
+Nginx phục vụ HTML/RSC/JS/CSS từ `out/` và reverse proxy `/api/v1/`, `/uploads/` đến Backend riêng. CMS và Landing đọc dữ liệu nghiệp vụ ở browser, không dùng Next BFF hoặc Next server sau build. Backend chịu trách nhiệm session cookie HttpOnly, kiểm tra quyền, Origin/CSRF và dữ liệu giao dịch. Browser giữ access token trong bộ nhớ và không lưu refresh token.
 
-Các request server-side sử dụng Backend transport chung. Browser sử dụng các Route Handler cùng origin cho các nghiệp vụ BFF tương ứng. Database và storage thuộc phạm vi Backend, không được cài đặt bởi repository này.
-
-### Authentication và bảo mật
-
-CMS sử dụng BFF cùng origin và cookie HttpOnly cho access/refresh token; cookie có SameSite=Lax, Path=/ và Secure ở production. Protected Server Components xác minh tài khoản qua Backend. Luồng refresh thực hiện rotation có giới hạn; Web Locks hỗ trợ phối hợp giữa tab khi khả dụng, không bảo đảm đồng bộ giữa các server instance. Không lưu token trong process-global state hoặc chuyển token Backend sang browser JavaScript.
-
-Các auth handler thay đổi trạng thái kiểm tra Origin, JSON, validation, no-store và redirect nội bộ an toàn. Logout xóa cookie cục bộ kể cả khi chưa xác nhận được revoke từ Backend. Backend phải thực thi quyền truy cập tài nguyên; ẩn menu không thay thế RBAC. Không dùng mock account hay bypass production. Xem thêm [security audit](docs/cms-security-audit.md) và [session recovery](docs/cms-session-recovery.md); các tài liệu này có thể phản ánh từng giai đoạn triển khai.
-
-## Quick start
-
-### 1. Chuẩn bị môi trường
-
-- Git.
-- Node.js 22 (phiên bản CI đang khai báo); kiểm tra tương thích với package manager trước khi cài.
-- pnpm theo trường `packageManager` trong package.json (hiện khai báo 12.23.0).
-- Backend API khả dụng; tài khoản CMS hợp lệ do quản trị viên cấp nếu cần sử dụng CMS.
-
-**Lưu ý:** CI hiện cài pnpm 11.18.0 và chạy install với `--no-frozen-lockfile`, chưa đồng nhất với package.json. Không tự thay đổi lockfile hoặc phiên bản công cụ để bỏ qua lỗi; cần thống nhất toolchain trong PR kỹ thuật riêng.
-
-### 2. Clone và cài dependencies
-
-```bash
+```sh
 git clone https://github.com/dnk22/minh-sam-bakery.git
 cd minh-sam-bakery
-pnpm install --frozen-lockfile
-```
-
-Nếu lockfile không đồng bộ, xác minh phiên bản pnpm và thay đổi dependencies trước. Chỉ dùng `pnpm install --no-frozen-lockfile` khi chủ động cập nhật lockfile hoặc tái hiện cấu hình CI hiện hành; review diff trước khi commit.
-
-### 3. Cấu hình môi trường
-
-```bash
-cp .env.example .env.local
-```
-
-Trên Windows PowerShell có thể dùng `Copy-Item .env.example .env.local`.
-
-| Biến | Mục đích |
-| --- | --- |
-| `NEXT_PUBLIC_BACKEND_BASE_URL` | Origin công khai, không chứa secret; mặc định theo [.env.example](.env.example). |
-| `BACKEND_BASE_URL` | Override tùy chọn cho Next.js server/BFF hiện tại; nếu bỏ trống dùng origin công khai. |
-
-Dùng Backend phù hợp với môi trường đang chạy. Auth production và tạo đơn yêu cầu HTTPS ở Backend. Không đặt credentials, token hay secret trong biến `NEXT_PUBLIC_*`; không commit `.env.local`. Tránh thực hiện đơn thử hay thay đổi dữ liệu trên Backend production.
-
-### 4. Khởi chạy
-
-```bash
+git switch feat/static-export
+pnpm install --frozen-lockfile  # Node 24, pnpm 12.23.0
 pnpm dev
 ```
 
-- Landing: http://localhost:3000
-- CMS: http://localhost:3000/cms/login
-
-Nếu port 3000 đã được sử dụng, xem địa chỉ thực tế trong terminal.
-
-Xem [Static export migration](docs/static-export-migration.md) để biết điều kiện Backend, CORS và lý do chưa bật chế độ static.
+[.env.example](.env.example) mô tả cấu hình. Không đặt secrets trong biến `NEXT_PUBLIC_*`. Khi không đặt origin public, browser gọi API tương đối qua proxy cùng origin; dev/staging khác origin chỉ dùng khi Backend có chính sách CORS phù hợp. Không tạo đơn thử trên production. Xem [Getting started](docs/developer/getting-started.md) để chạy full app với Backend fixture trên loopback.
 
 ## Scripts và kiểm tra
 
@@ -111,9 +57,9 @@ Xem [Static export migration](docs/static-export-migration.md) để biết đi�
 | `pnpm test` | Các test TypeScript trong tests/ |
 | `pnpm test:auth`, `pnpm test:orders`, `pnpm test:landing-checkout` | Ví dụ test theo module; xem package.json để biết đầy đủ |
 | `pnpm validate:navigation` | Kiểm tra navigation |
-| `pnpm build` | Production build |
+| `pnpm build` | Xuất static HTML/JS/CSS vào `out/` |
 | `pnpm build:offline` | Kiểm tra build khi Backend không khả dụng |
-| `pnpm start` | Chạy bản production đã build |
+| `pnpm start` | Serve file tĩnh từ `out/` trên loopback |
 
 Trước khi mở PR thay đổi code:
 
@@ -126,23 +72,22 @@ pnpm build
 pnpm build:offline
 ```
 
-Các test tự động không thay thế kiểm thử nghiệp vụ E2E trên môi trường có Backend. CI được định nghĩa tại [.github/workflows/ci.yml](.github/workflows/ci.yml).
+Các test tự động không thay thế kiểm thử nghiệp vụ E2E trên môi trường có Backend. CI của nhánh này: [Static Export Readiness](.github/workflows/static-export-readiness.yml).
 
 ## Cấu trúc source code
 
 ```text
 src/
-├── app/           # App Router, route groups, API Route Handlers
+├── app/           # App Router, route groups, fixed shells
 │   ├── (landing)/ # Trang công khai
 │   ├── (cms)/     # Trang quản trị
-│   └── api/       # BFF CMS và public
+│   └── theme-preview/ # Preview đã xác thực
 ├── cms/           # Features, components, hooks, config, providers
 ├── landing/       # Features, components, hooks, lib, styles
 ├── lib/           # Backend transport, contracts, banner logic
 ├── shared/        # Thành phần dùng chung
 ├── article/       # Nghiệp vụ và layout bài viết
-├── theme/         # Theme engine
-└── proxy.ts       # Next.js proxy
+└── theme/         # Theme engine
 tests/             # Automated tests
 scripts/           # Validation / build utilities
 docs/              # Tài liệu
@@ -157,18 +102,11 @@ docs/              # Tài liệu
 - Khi xóa chức năng, kiểm tra route, menu, imports, API, cache/query keys, tests và tài liệu liên quan trước khi xóa. Không xóa dữ liệu Backend nếu chưa có quy trình và quyền phù hợp.
 - Cập nhật tài liệu cùng PR khi hành vi nghiệp vụ hoặc cách cài đặt thay đổi.
 
-## Production deployment
+## Deployment
 
-Không bắt buộc Vercel. Với môi trường Node.js tương thích, cấu hình biến môi trường, cài dependencies và thực hiện:
+`pnpm build` tạo `out/`; `pnpm verify:static` xác minh entrypoints và assets; `pnpm start` phục vụ file trực tiếp để smoke test. Artifact CI là bản full app được kiểm tra bằng fixture, không phải bản được phép chuyển production.
 
-```bash
-pnpm build
-pnpm start
-```
-
-Đây là quy trình Next.js server tiêu chuẩn, không phải xác nhận đã kiểm thử trên mọi hosting. Cấu hình HTTPS, domain, reverse proxy nếu cần, logging, restart/health monitoring và rollback theo hạ tầng thực tế. Không sử dụng static export thay cho server nếu chưa thiết kế lại các Route Handler và authentication. Dùng storage lâu dài cho ảnh ở Backend; không dựa vào filesystem tạm thời của hosting.
-
-Môi trường tham khảo hiện tại: [Landing](https://minh-sam-bakery.vercel.app/) và [CMS](https://minh-sam-bakery.vercel.app/cms/login). URL có thể thay đổi khi chuyển hosting.
+Xem [Nginx deployment](docs/developer/deployment.md), [Backend requirements](docs/static-export-backend-requirements.md) và [completion roadmap](docs/static-export-completion-roadmap.md) trước khi bật real auth hoặc checkout. Xác nhận SEO, legacy redirects và rollback cùng với người phụ trách Backend.
 
 ## Documentation
 
@@ -179,7 +117,7 @@ Xem [Documentation index](docs/README.md) để biết tài liệu hiện có v�
 | Hiện tượng | Kiểm tra |
 | --- | --- |
 | Không chạy được install/build | Node.js, pnpm, lockfile, output TypeScript/ESLint |
-| Không gọi được API | BACKEND_BASE_URL, HTTPS, tình trạng Backend và server logs |
+| Không gọi được API | Proxy same-origin, NEXT_PUBLIC_BACKEND_BASE_URL và tình trạng Backend |
 | Không đăng nhập được CMS | Tài khoản hợp lệ, cookie, Backend auth; không bypass bảo mật |
 | Ảnh không hiển thị | URL ảnh gốc, HTTP status, storage Backend và cache; fallback không khôi phục file đã mất |
 | QR không khả dụng | Cấu hình QR và trạng thái API; kiểm tra lại phương thức nhận bánh |

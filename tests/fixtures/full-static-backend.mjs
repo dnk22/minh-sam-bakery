@@ -10,7 +10,8 @@ const category = { id: "fixture-category", slug: ids.category, name: "Danh mục
 const product = { id: "fixture-product", categoryId: category.id, categorySlug: category.slug, categoryName: category.name, sku: "FIXTURE", name: "Bánh Vani Runtime Fixture",
   slug: ids.product, price: "120000", description: "Bánh kiểm thử sau build", status: "PUBLISHED", isFeatured: true, isBestSeller: false,
   images: [{ id: "fixture-img", url: "/uploads/fixture.png", alt: "Ảnh bánh", sortOrder: 1, isCover: true }],
-  variants: [{ id: "fixture-variant", sku: "FIXTURE-V", size: "16 cm", style: "Vani", price: "120000", status: "ACTIVE", sortOrder: 1 }],
+  variants: [{ id: "fixture-variant", sku: "FIXTURE-V", size: "16 cm", style: "Vani", price: "120000", status: "ACTIVE", sortOrder: 1 },
+    { id: "fixture-variant-big", sku: "FIXTURE-B", size: "20 cm", style: "Vani", price: "120000", status: "ACTIVE", sortOrder: 2 }],
   createdAt: date, updatedAt: date };
 const post = { id: "fixture-post", title: "Nhật ký Runtime Fixture", slug: ids.article, content: "<p>Nội dung kiểm thử sau build.</p>",
   status: "PUBLISHED", showOnLanding: false, author: { id: person.id, fullName: "Tác giả kiểm thử" }, createdAt: date, updatedAt: date, publishedAt: date };
@@ -66,11 +67,11 @@ export function mockBackend() {
           for await (const chunk of request) raw += chunk;
           let input;
           try { input = JSON.parse(raw); } catch { return reply(400, null); }
-          if (!isCreateOrderInput(input) || input.items.length !== 1 || input.items[0].productId !== product.id) return reply(422, null);
+          if (!isCreateOrderInput(input) || input.items.length !== 1 || (input.items[0].productId !== product.id || input.items[0].variantId !== "fixture-variant-big" || input.items[0].quantity !== 2)) return reply(422, null);
           const line = input.items[0];
           const total = String(120000 * line.quantity);
           return reply(201, { ...input, id: "fixture-order-only", status: "PENDING_CONFIRMATION", totalAmount: total,
-            items: [{ ...line, id: "fixture-line", productName: product.name, productSku: product.sku, variantSku: "FIXTURE-V", size: "16 cm", style: "Vani", unitPrice: "120000", lineTotal: total }],
+            items: [{ ...line, id: "fixture-line", productName: product.name, productSku: product.sku, variantSku: "FIXTURE-V", size: "20 cm", style: "Vani", unitPrice: "120000", lineTotal: total }],
             createdAt: date, updatedAt: date });
         }
         if (route === "/p-con/qr") return reply(200, { key: "QR_PAYMENT", value: JSON.stringify({
@@ -106,6 +107,10 @@ export function mockBackend() {
       if (path === "/api/v1/auth/me") return reply(200, person);
       if (path === `/api/v1/themes/${ids.theme}`) return reply(200, theme);
       if (path === "/api/v1/notifications/unread-count") return reply(200, { count: 0 });
+      if (path === "/api/v1/reports/dashboard") return reply(200, {
+        summary: { totalRevenue: "0", totalOrders: 0, completedOrders: 0, averageOrderValue: "0" },
+        ordersByStatus: [], revenueByDay: [], revenueByMonth: [], topProducts: [],
+      });
       if (path === "/api/v1/roles") return reply(403, null);
       if (path === "/api/v1/products") return reply(200, page([product]));
       if (path === "/api/v1/themes") return reply(200, page([theme]));

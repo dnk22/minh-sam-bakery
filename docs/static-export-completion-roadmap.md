@@ -37,12 +37,21 @@ Technical completion: full CMS/Landing out/ exists, no Next runtime, all quality
 
 Final Vietnamese report: branch/HEAD/commits, phase status, module migration coverage, routing/SEO decisions, Backend contract and real vs mock results, each validation command, browser coverage, full out/ size/count/checksum, CI and artifact links, blockers, technical completion and production readiness separately. No generic plan-only response.
 
-## Status tracker (initial)
+## Status tracker
 
 | Phase | Status | Evidence / next action |
 | --- | --- | --- |
-| 1–2 | Reported complete | 7393285; routing PoC only; verify checkpoint |
-| 3A | External gate open | Backend source/staging not yet available per report |
-| 3B | Pending | Start immediately using contract fixtures |
-| 4 | Pending | Full static output and regression |
-| 5 | Pending | CI artifact and deployment handoff |
+| 1–2 | Verified checkpoint | `7393285`; prior isolated route proof. The full-app checks below are separate. |
+| 3A | **Production gate open** | No read access to a Backend repo or real staging cookie contract. Same-origin public reachability was verified only by read-only probes. See [handoff and acceptance matrix](static-export-backend-requirements.md). |
+| 3B | Implemented on feature branch | Direct browser transport, protected CMS shell, feature adapters, runtime Landing data, protected preview and fixed query routes. Loopback fixture sessions do not authorize production. |
+| 4 | Full static output enabled | Check clean build, offline build, static manifest, plain HTTP browser and Nginx HTTPS in [Static Export Readiness](https://github.com/dnk22/minh-sam-bakery/actions/workflows/static-export-readiness.yml). Remaining launch SEO in [routing decision](static-export-routing-poc.md). |
+| 5 | CI/artifact gate | CI publishes the exact browser-tested full app and checksum manifest (7 days), never the isolated PoC or offline probe. Results are SHA-specific in the Actions run. |
+
+**Production readiness: not approved.** Current Backend authentication, mutation safeguards and permissions still require real isolated staging acceptance, including cookie revocation, lost refresh response, protected media/upload and synthetic checkout. Routing redirects remain 302 until explicitly approved. No merge or production deploy.
+
+### Local acceptance evidence
+
+- Application migration checkpoint `d5cd93590cf0518c3e76ba0b624097327e706183`. Node 24.24.0 / pnpm 12.23.0 frozen install; lint, typecheck, navigation and **349/349** unit tests passed. Next 16.4.6 emitted **309 files / 9,386,471 bytes** in the fixture-safe build and verified 30 HTML/RSC entrypoint pairs. The clean offline probe emitted 309 files and made **0 Backend requests**; it is not the publication artifact.
+- Full-app Chromium against plain static files and disposable API: **11 groups** at 1280 and 390 px, including identifiers first provided after build, encoded navigation/Back/Forward/reload, search and error recovery, two cart variants with selected-only order, 12 representative CMS screens, observed 403, HttpOnly cookie login/renewal, protected preview, revocation and clearing in a second tab. No real transactions.
+- Nginx 1.26.3 tested over loopback HTTPS with full output: syntax, RSC and static files, legacy 302, forwarding, denied media and 401, no API cache, immutable assets, distinct missing-file/API responses. Live Backend check was read-only: categories 200; anonymous me 401. That does not satisfy real cookie or checkout acceptance.
+- Remaining browser coverage: not exhaustive for every CMS write, protected storage provider, real upload or QR proof, and not Safari/physical mobile. The active gate for release is real staging verification of these contracts and SEO approval; no claim that a fixture result establishes either.

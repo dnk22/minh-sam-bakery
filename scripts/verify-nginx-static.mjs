@@ -82,10 +82,13 @@ http {
   assert.equal((await get("/uploads/protected.png")).status, 401);
   const api = await get("/api/v1/public/categories?page=2");
   assert.match(api.body, /"url":"\/api\/v1\/public\/categories\?page=2"/);
-  assert.equal((await get("/api/internal")).status, 404);
+  const excluded = await get("/api/internal");
+  assert.equal(excluded.status, 404);
+  assert.match(excluded.headers["content-type"], /application\/json/);
   assert.equal((await get("/not-a-page/")).status, 404);
   const asset = await get("/_next/static/not-found.js");
   assert.equal(asset.status, 404);
+  assert.match(asset.headers["content-type"], /text\/plain/);
   assert.doesNotMatch(asset.body, /__next|Minh Sâm/);
   const js = (await readdir("out/_next/static", { recursive: true })).find(path => path.endsWith(".js"));
   assert.match((await get("/_next/static/" + js)).headers["cache-control"], /immutable/);

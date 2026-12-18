@@ -17,9 +17,9 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  app-quality:
+  static-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -33,33 +33,36 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm validate:navigation
-      - name: Existing server build (not a static export)
+      - name: Build full static CMS and Landing (fixture-safe)
         run: pnpm build
-      - run: pnpm build:offline
-
-  routing-poc:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
+        env:
+          NEXT_PUBLIC_CMS_COOKIE_SESSION: fixture
+          NEXT_PUBLIC_STATIC_CHECKOUT: fixture
+      - name: Stage and inventory the exact browser-tested build
+        run: |
+          mkdir -p "${RUNNER_TEMP}/bakery-static"
+          cp -a out deploy "${RUNNER_TEMP}/bakery-static/"
+          cp docs/static-export-backend-requirements.md "${RUNNER_TEMP}/bakery-static/"
+          STATIC_MANIFEST_PATH="${RUNNER_TEMP}/bakery-static/manifest.json" pnpm verify:static
+          (cd "${RUNNER_TEMP}/bakery-static" && find out -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
+      - name: Browser test from the staged static files, against disposable Backend fixtures
         working-directory: tests/fixtures/static-routing-poc
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "24"
-      - run: npm ci
-      - run: npm run build
-      - run: test -f out/index.html && test -f out/chi-tiet/index.html && test -f out/chi-tiet/index.txt
-      - run: npm test
-      - name: Upload isolated routing proof (not the application)
+        run: |
+          npm ci
+          STATIC_DIR="${RUNNER_TEMP}/bakery-static/out" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON full-app-browser.mjs
+      - name: Nginx HTTPS integration against disposable upstream
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nginx-light
+          node scripts/verify-nginx-static.mjs
+      - name: Fresh Backend-offline build (never publish the loopback probe output)
+        run: |
+          pnpm build:offline
+          pnpm verify:static
+      - name: Upload full application artifact (not approved for production)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: minh-sam-bakery-routing-poc-${{ github.sha }}
-          path: |
-            tests/fixtures/static-routing-poc/out/
-            docs/static-export-routing-poc.md
+          name: minh-sam-bakery-static-${{ github.sha }}
+          path: ${{ runner.temp }}/bakery-static/
           if-no-files-found: error
           retention-days: 7

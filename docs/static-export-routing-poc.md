@@ -19,3 +19,10 @@
 ## Application preparation
 
 The central builders in `src/shared/routing/static-content-routes.ts` are covered for the planned real shell paths; they are **not linked from the current live route tree**. Existing URLs, dynamic metadata and protected previews are unchanged. The optional `deploy/nginx/legacy-content-routes.conf.example` passed local Nginx syntax and 10 HTTP assertions (5 route redirects, 5 no-redirect exclusions: query shells, RSC, API and assets). The duplicate input query Slug never replaces the path-derived identity, which is first in the query. Redirects are 302 and disabled in the shipped example pending real target pages. The tiny fixture's generic `/chi-tiet/` tests Next navigation mechanics; its files and synthetic API are not the Bakery application.
+
+
+## Application candidate follow-through
+
+The fixed shells are now the actual application entrypoints. The Nginx example's optional 302 include is staged, not enabled on the public site. Internal navigation uses exported payloads for known routes, not a generic SPA rewrite. Browser-fetched detail still returns the shell's HTTP 200 for missing records and shows a distinct client state. Search, checkout, CMS and theme preview are not sitemap targets. Old links require the staging-verified legacy map.
+
+A static title/description exists for each detail shell. This is not per-product/article Open Graph, JSON-LD, serialized canonical metadata, or a per-record HTTP 404. For production, obtain a Backend-owned sitemap restricted to published records and canonical query URLs; resolve or explicitly approve social/SEO limitations first. The artifact does not fabricate a sitemap or publish empty content as real records.
