@@ -58,3 +58,14 @@ test("upload folder allowlist retains existing folders and adds posts only", () 
   assert.equal(isAllowedCmsUploadFolder("categories"), true); assert.equal(isAllowedCmsUploadFolder("products"), true); assert.equal(isAllowedCmsUploadFolder("posts"), true);
   assert.equal(isAllowedCmsUploadFolder("posts/nested"), false); assert.equal(isAllowedCmsUploadFolder("../posts"), false);
 });
+
+test("authoring and CMS preview agree about eligible article links", () => {
+  for (const href of ["//other.example/a", "/\\other.example/a", "https:\t//other.example", "data:text/plain,example"]) {
+    assert.equal(isSafeLinkHref(href), false);
+    assert.doesNotMatch(sanitizePostHtml('<a href="' + href + '">text</a>'), /href=/);
+  }
+  for (const href of ["/tin-tuc/?page=2", "#muc", "https://example.test/ok", "mailto:help@example.test", "tel:123"]) {
+    assert.equal(isSafeLinkHref(href), true);
+    assert.match(sanitizePostHtml('<a href="' + href + '" target="_blank">text</a>'), /href=.*rel="noopener noreferrer"/);
+  }
+});

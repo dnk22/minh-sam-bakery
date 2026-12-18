@@ -26,6 +26,9 @@ try {
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport });
     await context.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+    if (viewport.width < 1000) await context.addInitScript(() => {
+      Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(9_000);
     const errors = [];
@@ -87,6 +90,9 @@ try {
     assert.match(html, /Đang xác minh phiên đăng nhập/);
     assert.doesNotMatch(html, /Tài khoản kiểm thử|Bánh Vani Runtime Fixture/);
     await open(preview); await heading("Không tìm thấy nội dung");
+    await open("/cms/login/?notice=logout");
+    await page.locator('input[name="email"]').waitFor();
+    assert.equal(await page.getByText("Bạn đã đăng xuất và phiên trên máy chủ đã được thu hồi.").count(), 0);
     await open("/cms/products/");
     try { await page.waitForURL(/\/cms\/login(?:\/|\?)/); }
     catch (error) { console.error(await page.locator("main").innerText(), mock.seen.slice(-6), errors); throw error; }
@@ -131,13 +137,50 @@ try {
     const second = await context.newPage();
     await second.goto(base + preview);
     await second.getByText("Preview: Theme Runtime Fixture").waitFor();
+    if (viewport.width > 1000) {
+      assert.equal(await page.evaluate(() => !!navigator.locks), true);
+      mock.expireBearer();
+      await Promise.all([page.reload(), second.reload()]);
+      await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+      await second.getByText("Preview: Theme Runtime Fixture").waitFor();
+      mock.denyProducts(true);
+      const denied = page.waitForResponse(result => new URL(result.url()).pathname === "/api/v1/products" && result.status() === 403);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await denied;
+      await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor({ state: "detached" });
+      mock.denyProducts(false);
+      report("Simultaneous reload with Web Locks; same-principal entitlement change removes cached products");
+    } else {
+      assert.equal(await page.evaluate(() => !!navigator.locks), false);
+      mock.failNextRefreshResponse();
+      const before = mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length;
+      await page.reload();
+      await page.getByText(/(dịch vụ quản trị|dịch vụ xác thực|hệ thống xác thực|gián đoạn)/i).first().waitFor();
+      assert.equal(await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).count(), 0);
+      assert.equal(mock.seen.filter(entry => entry.path === "/api/v1/auth/refresh").length, before + 1);
+      await open("/cms/login/");
+      await page.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
+      await page.locator('input[name="password"]').fill("fixture-only-password");
+      await page.getByRole("button", { name: /^Đăng nhập/ }).click();
+      await page.waitForURL(/\/cms\/(?!login)/);
+      mock.failLogout(true);
+      report("Without Web Locks: lost rotation reply fails closed and explicit sign-in restores the session");
+    }
     await page.getByRole("button", { name: "Mở menu tài khoản" }).click();
     await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
     await page.waitForURL(/notice=logout(?:$|&)/);
     await second.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
-    assert.ok(!(await context.cookies()).some(cookie => cookie.name === "fixture_session"));
+    const notice = viewport.width > 1000
+      ? "Bạn đã đăng xuất và phiên trên máy chủ đã được thu hồi."
+      : /chưa thể xác nhận thu hồi phiên/;
+    await page.getByText(notice).waitFor();
+    await page.reload();
+    await page.getByText(notice).waitFor();
+    const hasCookie = (await context.cookies()).some(cookie => cookie.name === "fixture_session");
+    assert.equal(hasCookie, viewport.width < 1000);
+    mock.failLogout(false);
     assert.deepEqual(errors, []);
-    report(`Logout revocation and cross-tab protected preview cleared ${viewport.width}px`);
+    report(`Logout outcome, reload fence and cross-tab protected preview cleared ${viewport.width}px`);
     report(`Anonymous gate, cookie login, reload recovery and protected preview ${viewport.width}px`);
     await context.close();
   }

@@ -77,3 +77,24 @@ test("logout fences a pending protected read and ignores a late recovery reply",
   assert.equal(await recoverPromise, null);
   await assert.rejects(api.authenticated(opts), /http/);
 });
+
+test("protected media never attaches a bearer to external URLs and rejects active MIME", async () => {
+  let mime = "text/html";
+  const seen: string[] = [];
+  const api = createBrowserApi({ baseUrl: "", recoverSession: async () => null,
+    fetchImpl: async (request, init) => {
+      seen.push(String(request));
+      assert.equal(init?.credentials, "omit");
+      assert.equal(init?.redirect, "error");
+      assert.equal(new Headers(init?.headers).get("authorization"), "Bearer fixture-only");
+      return new Response("sample", { headers: { "content-type": mime } });
+    },
+  });
+  api.setSession({ accessToken: "fixture-only" });
+  await assert.rejects(api.authenticatedAsset("https://other.test/uploads/path.png"), { kind: "configuration" });
+  assert.deepEqual(seen, []);
+  await assert.rejects(api.authenticatedAsset("/uploads/protected.png"), { kind: "invalid_data" });
+  mime = "image/png";
+  assert.equal((await api.authenticatedAsset("/uploads/protected.png")).type, mime);
+  assert.deepEqual(seen, ["/uploads/protected.png", "/uploads/protected.png"]);
+});

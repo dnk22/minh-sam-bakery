@@ -25,10 +25,13 @@ export function createBrowserApi(options: {
   const baseUrl = options.baseUrl === undefined ? browserApiBase() : browserApiBase(options.baseUrl);
   let session: AccessSession | null = null;
   let epoch = 0;
+  let readScope = new AbortController();
   let recovery: Promise<AccessSession | null> | undefined;
 
   function setSession(value: AccessSession | null) {
     epoch++;
+    readScope.abort();
+    readScope = new AbortController();
     session = value;
     recovery = undefined;
   }
@@ -58,13 +61,16 @@ export function createBrowserApi(options: {
     });
   }
 
-  async function forSession<T>(operation: (token: string) => Promise<T>, read: boolean, signal?: AbortSignal) {
+  async function forSession<T>(operation: (token: string, signal?: AbortSignal) => Promise<T>, read: boolean, signal?: AbortSignal) {
     const expected = epoch;
     const current = session;
+    const scopedSignal = read
+      ? (signal ? AbortSignal.any([signal, readScope.signal]) : readScope.signal)
+      : signal;
     // Do not issue a protected operation before the application restores a session.
     if (!current) throw new BackendRequestError("http", { status: 401 });
     async function sendForSession(accessToken: string) {
-      const response = await operation(accessToken);
+      const response = await operation(accessToken, scopedSignal);
       if (expected !== epoch) throw new BackendRequestError("aborted");
       return response;
     }
@@ -77,7 +83,8 @@ export function createBrowserApi(options: {
       if (signal?.aborted) throw new BackendRequestError("aborted");
       // Late 401s may belong to a token already refreshed by another request.
       const updated = session && session.accessToken !== current.accessToken ? session : await recover();
-      if (!updated || epoch !== expected) throw error;
+      if (epoch !== expected) throw new BackendRequestError("aborted");
+      if (!updated) throw error;
       if (signal?.aborted) throw new BackendRequestError("aborted");
       return sendForSession(updated.accessToken);
     }
@@ -88,9 +95,9 @@ export function createBrowserApi(options: {
     sessionRequest: <T>(request: BrowserApiRequest<T>) => send({ ...request, cache: "no-store" }, "include"),
     identifySession: <T>(request: BrowserApiRequest<T>, accessToken: string) => send(request, "omit", accessToken),
     authenticated: <T>(request: BrowserApiRequest<T>) =>
-      forSession(token => send(request, "omit", token), (request.method ?? "GET") === "GET", request.signal),
+      forSession((token, signal) => send({ ...request, signal }, "omit", token), (request.method ?? "GET") === "GET", request.signal),
     authenticatedAsset: (path: string, signal?: AbortSignal) =>
-      forSession(async accessToken => {
+      forSession(async (accessToken, signal) => {
         const response = await fetchApiResponse({ path, baseUrl, accessToken, signal,
           cache: "no-store", timeoutMs: 30_000, fetchImpl: options.fetchImpl,
           browser: { credentials: "omit" }, headers: { Accept: "image/*" },
@@ -105,5 +112,6 @@ export function createBrowserApi(options: {
     recover,
     setSession,
     clearSession: () => setSession(null),
+    fenceAuthorization: () => setSession(session),
   };
 }

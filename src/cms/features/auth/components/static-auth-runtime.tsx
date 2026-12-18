@@ -2,10 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { CmsShell } from "@/cms/components/layout/cms-shell";
 import { NotificationBell } from "@/cms/features/notification-center/components/notification-bell/notification-bell";
 import { syncStaticSession, staticSession } from "@/cms/lib/api/static-runtime";
+import { authorizationScope } from "../session/static-session";
 import { CmsSessionState } from "./session-state";
 import { cmsLoginUrl } from "../lib/redirect";
 import { toCmsProfileUser } from "../types";
@@ -20,13 +21,27 @@ export function CmsAuthRuntime({ children }: { children: ReactNode }) {
     let principal: string | null = null;
     const clear = staticSession.subscribe(() => {
       const session = staticSession.snapshot();
-      const next = session.status === "authenticated" ? session.user.id : null;
-      if (next !== principal || !next) query.clear();
+      const next = session.status === "authenticated" ? authorizationScope(session.user) : null;
+      if (next !== principal || !next) {
+        void query.cancelQueries();
+        query.clear();
+      }
       principal = next;
     });
     window.addEventListener("storage", syncStaticSession);
+    const revalidate = () => {
+      if (document.visibilityState === "visible" && staticSession.snapshot().status === "authenticated")
+        void staticSession.me().catch(() => undefined);
+    };
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
     void staticSession.start();
-    return () => { clear(); window.removeEventListener("storage", syncStaticSession); };
+    return () => {
+      clear();
+      window.removeEventListener("storage", syncStaticSession);
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
   }, [query]);
   return children;
 }
@@ -54,7 +69,7 @@ export function CmsAuthGuard({ children, shell = true }: { children: ReactNode; 
   if (session.status !== "authenticated") {
     return <Suspense fallback={<CmsAuthLoading />}><LoginRedirect reason={session.status === "locked" ? "locked" : undefined} /></Suspense>;
   }
-  return shell
-    ? <CmsShell user={toCmsProfileUser(session.user)} notificationSlot={<NotificationBell />}>{children}</CmsShell>
-    : children;
+  return <Fragment key={authorizationScope(session.user)}>
+    {shell ? <CmsShell user={toCmsProfileUser(session.user)} notificationSlot={<NotificationBell />}>{children}</CmsShell> : children}
+  </Fragment>;
 }

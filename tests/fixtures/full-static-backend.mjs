@@ -25,6 +25,9 @@ export function mockBackend() {
   const bearer = new Set();
   const seen = [];
   let outage = false;
+  let identity = person;
+  let dropRefreshReply = false;
+  let rejectLogout = false;
   const token = () => {
     const accessToken = "bakery-fixture-access-" + randomUUID();
     bearer.add(accessToken);
@@ -34,6 +37,11 @@ export function mockBackend() {
     seen,
     failPublic(value) { outage = value; },
     expireBearer() { bearer.clear(); },
+    denyProducts(value) {
+      identity = value ? { ...person, role: { id: "fixture-viewer", code: "VIEWER", name: "Chỉ xem" }, permissions: [] } : person;
+    },
+    failNextRefreshResponse() { dropRefreshReply = true; },
+    failLogout(value) { rejectLogout = value; },
     async handle(request, response, url) {
       const path = decodeURIComponent(url.pathname);
       if (!path.startsWith("/api/") && !path.startsWith("/uploads/")) return false;
@@ -96,15 +104,20 @@ export function mockBackend() {
         sessions.delete(cookie);
         const sessionId = randomUUID();
         sessions.set(sessionId, person);
+        if (dropRefreshReply) {
+          dropRefreshReply = false;
+          return reply(503, null); // Simulate a gateway losing the committed rotation response.
+        }
         return reply(200, token(), cookieHeader(sessionId));
       }
       if (path === "/api/v1/auth/logout") {
+        if (rejectLogout) return reply(503, null);
         const revoked = cookie ? sessions.delete(cookie) : false;
         bearer.clear();
         return reply(200, { revoked }, { "Set-Cookie": "fixture_session=; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
       }
       if (!bearer.has(request.headers.authorization?.slice(7))) return reply(401, null);
-      if (path === "/api/v1/auth/me") return reply(200, person);
+      if (path === "/api/v1/auth/me") return reply(200, identity);
       if (path === `/api/v1/themes/${ids.theme}`) return reply(200, theme);
       if (path === "/api/v1/notifications/unread-count") return reply(200, { count: 0 });
       if (path === "/api/v1/reports/dashboard") return reply(200, {
@@ -112,7 +125,7 @@ export function mockBackend() {
         ordersByStatus: [], revenueByDay: [], revenueByMonth: [], topProducts: [],
       });
       if (path === "/api/v1/roles") return reply(403, null);
-      if (path === "/api/v1/products") return reply(200, page([product]));
+      if (path === "/api/v1/products") return identity === person ? reply(200, page([product])) : reply(403, null);
       if (path === "/api/v1/themes") return reply(200, page([theme]));
       if (path === "/api/v1/posts") return reply(200, page([]));
       if (["/api/v1/orders", "/api/v1/orders/history", "/api/v1/categories", "/api/v1/users", "/api/v1/banners", "/api/v1/system-configs", "/api/v1/notifications", "/api/v1/permissions"].includes(path)) return reply(200, page([]));

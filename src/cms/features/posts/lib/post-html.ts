@@ -10,7 +10,7 @@ export function isMeaningfulPostHtml(html: string) {
 
 export function isSafeLinkHref(value: string) {
   const href = value.trim();
-  if (!href) return false;
+  if (!href || href.startsWith("//") || /[\\\u0000-\u0020\u007f]/.test(href)) return false;
   if (href.startsWith("/") || href.startsWith("#")) return true;
   try { const url = new URL(href); return url.protocol === "http:" || url.protocol === "https:" || url.protocol === "mailto:" || url.protocol === "tel:"; }
   catch { return false; }
@@ -31,6 +31,6 @@ export function sanitizePostHtml(html: string) {
     allowedSchemes: ["http", "https", "mailto", "tel"],
     allowedSchemesByTag: { img: ["http", "https"] },
     allowProtocolRelative: false,
-    transformTags: { a: (_tag, attrs) => ({ tagName: "a", attribs: { ...attrs, ...(attrs.target === "_blank" ? { rel: "noopener noreferrer" } : {}) } }) },
+    transformTags: { a: (_tag, attrs) => ({ tagName: "a", attribs: { ...(isSafeLinkHref(attrs.href ?? "") ? { href: attrs.href.trim() } : {}), ...(attrs.target === "_blank" ? { target: "_blank", rel: "noopener noreferrer" } : {}) } }) },
   });
 }

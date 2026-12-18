@@ -11,6 +11,12 @@ import { join, resolve } from "node:path";
 const nginx = process.env.NGINX_BIN || "nginx";
 const scratch = await mkdtemp(join(tmpdir(), "bakery-nginx-"));
 const upstream = createServer((req, res) => {
+  if (req.url === "/uploads/protected.png" && req.headers.authorization === "Bearer disposable-media-fixture") {
+    assert.equal(req.headers.cookie, undefined, "private media proxy must discard cookies");
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public", "Set-Cookie": "untrusted-source=fixture" });
+    res.end(Buffer.from("89504e470d0a1a0a", "hex"));
+    return;
+  }
   const auth = req.url === "/api/v1/auth/me";
   const code = auth || req.url?.startsWith("/uploads/") ? 401 : 200;
   res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" });
@@ -57,8 +63,8 @@ http {
   execFileSync(nginx, ["-p", scratch, "-c", conf, "-t"], { stdio: "inherit" });
   child = spawn(nginx, ["-p", scratch, "-c", conf, "-g", "daemon off;"], { stdio: "inherit" });
   const ca = await readFile(cert);
-  const get = path => new Promise((done, fail) => {
-    const req = request({ hostname: "127.0.0.1", port: sslPort, path, ca, servername: "localhost", headers: { Host: "minhsambakery.vn" } }, res => {
+  const get = (path, headers = {}) => new Promise((done, fail) => {
+    const req = request({ hostname: "127.0.0.1", port: sslPort, path, ca, servername: "localhost", headers: { ...headers, Host: "minhsambakery.vn" } }, res => {
       const chunks = [];
       res.on("data", chunk => chunks.push(chunk));
       res.on("end", () => done({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
@@ -75,11 +81,23 @@ http {
   assert.equal(legacy.status, 302);
   assert.match(legacy.headers.location, /\/danh-muc\/san-pham\/\?category=b%C3%A1nh&slug=san-pham-moi&ref=qa$/);
   assert.equal((await get("/theme-preview/123")).status, 302);
+  assert.equal((await get("/cms/posts/new/?source=toolbar")).status, 200);
+  assert.doesNotMatch((await get("/cms/posts/new")).headers.location ?? "", /chi-tiet/);
+  const post = await get("/cms/posts/post-123/?source=toolbar");
+  assert.equal(post.status, 302);
+  assert.match(post.headers.location, /id=post-123&source=toolbar$/);
   const me = await get("/api/v1/auth/me");
   assert.equal(me.status, 401);
   assert.equal(me.headers["cache-control"], "no-store");
   assert.match(me.body, /"forwarded":"https"/);
-  assert.equal((await get("/uploads/protected.png")).status, 401);
+  const protectedImage = await get("/uploads/protected.png");
+  assert.equal(protectedImage.status, 401);
+  assert.match(protectedImage.headers["content-security-policy"], /sandbox; default-src 'none'/);
+  const acceptedMedia = await get("/uploads/protected.png", { Authorization: "Bearer disposable-media-fixture", Cookie: "fixture=kept-local" });
+  assert.equal(acceptedMedia.status, 200);
+  assert.equal(acceptedMedia.headers["content-type"], "image/png");
+  assert.equal(acceptedMedia.headers["cache-control"], "no-store");
+  assert.equal(acceptedMedia.headers["set-cookie"], undefined);
   const api = await get("/api/v1/public/categories?page=2");
   assert.match(api.body, /"url":"\/api\/v1\/public\/categories\?page=2"/);
   const excluded = await get("/api/internal");
@@ -93,6 +111,7 @@ http {
   const js = (await readdir("out/_next/static", { recursive: true })).find(path => path.endsWith(".js"));
   assert.match((await get("/_next/static/" + js)).headers["cache-control"], /immutable/);
   assert.match((await get("/")).headers["content-security-policy"], /object-src 'none'/);
+  assert.match((await get("/")).headers["content-security-policy-report-only"], /script-src 'self'/);
   console.log("Nginx HTTPS static integration PASS: routes/RSC, 302, forwarding, asset/API/HTML cache and 404 separation.");
 } finally {
   if (child && child.exitCode === null) { child.kill(); await once(child, "exit"); }

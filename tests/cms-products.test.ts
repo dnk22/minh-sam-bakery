@@ -9,7 +9,7 @@ import { productFormSchema, productWriteSchema, productPatchSchema } from "../sr
 import { formToCreate, formToPatch, productToForm, vietnameseProductSlug } from "../src/cms/features/products/lib/product-form-mapper.ts";
 import { CMS_IMAGE_MAX_BYTES, isUploadResult, validateImageUploadBatch } from "../src/cms/lib/api/upload-validation.ts";
 import { productCategoryGuard } from "../src/cms/features/products/lib/product-category-guard.ts";
-import { cmsAssetUrl } from "../src/cms/lib/api/asset-url.ts";
+import { cmsAssetUrl, protectedCmsAssetPath } from "../src/cms/lib/api/asset-url.ts";
 
 const product: Product = {
   id: "product-1", categoryId: "category-1", categorySlug: "banh-kem", categoryName: "Bánh kem", sku: "BK-001", name: "Bánh kem dâu", slug: "banh-kem-dau",
@@ -197,4 +197,15 @@ test("discount validation preserves exact decimal precision for large prices", (
   assert.equal(productPatchSchema.safeParse({ price: "999999999999999999.50", salePrice: "999999999999999999.51" }).success, false);
   assert.equal(productPatchSchema.safeParse({ price: "999999999999999999.51", salePrice: "999999999999999999.50" }).success, true);
   assert.equal(productPatchSchema.safeParse({ price: "1.2", salePrice: "1.20" }).success, true);
+});
+
+test("protected asset normalization accepts only relative or trusted Backend uploads", () => {
+  const origin = "https://bakery.example.test";
+  assert.equal(protectedCmsAssetPath("/uploads/private.png", origin), "/uploads/private.png");
+  assert.equal(protectedCmsAssetPath(origin + "/uploads/private.png", origin), "/uploads/private.png");
+  assert.equal(protectedCmsAssetPath(origin + "/uploads/private.png", origin, "https://api.example.test"), null);
+  for (const url of ["https://other.test/uploads/private.png", "//other.test/uploads/private.png",
+    "/uploads/../private.png", "/uploads/%2e%2e/else.png", "/uploads/private.png?auth=example"]) {
+    assert.equal(protectedCmsAssetPath(url, origin), null);
+  }
 });

@@ -14,5 +14,5 @@ map $request_uri $bakery_legacy_target {
     "~^/danh-muc/(?!(?:chi-tiet|san-pham)(?:/|\?|$))(?<bk_category>(?:[A-Za-z0-9_~-]|%[A-Fa-f0-9]{2})+)(?:/)?(?:\?.*)?$" "/danh-muc/chi-tiet/?slug=$bk_category$bakery_legacy_query";
     "~^/tin-tuc/(?!(?:chi-tiet)(?:/|\?|$))(?<bk_article>(?:[A-Za-z0-9_~-]|%[A-Fa-f0-9]{2})+)(?:/)?(?:\?.*)?$" "/tin-tuc/chi-tiet/?slug=$bk_article$bakery_legacy_query";
     "~^/theme-preview/(?<bk_theme>(?:[A-Za-z0-9_~-]|%[A-Fa-f0-9]{2})+)(?:/)?(?:\?.*)?$" "/theme-preview/?id=$bk_theme$bakery_legacy_query";
-    "~^/cms/posts/(?!(?:chi-tiet)(?:/|\?|$))(?<bk_post>(?:[A-Za-z0-9_~-]|%[A-Fa-f0-9]{2})+)(?:/)?(?:\?.*)?$" "/cms/posts/chi-tiet/?id=$bk_post$bakery_legacy_query";
+    "~^/cms/posts/(?!(?:chi-tiet|new)(?:/|\?|$))(?<bk_post>(?:[A-Za-z0-9_~-]|%[A-Fa-f0-9]{2})+)(?:/)?(?:\?.*)?$" "/cms/posts/chi-tiet/?id=$bk_post$bakery_legacy_query";
 }

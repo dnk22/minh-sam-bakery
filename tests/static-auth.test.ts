@@ -22,7 +22,10 @@ test("static cookie mode refuses unknown, cross-origin and production fixture ho
   assert.equal(permitsStaticSession("fixture", local, "https://unexpected.example"), false);
   assert.equal(permitsStaticSession("fixture", live, ""), false);
   assert.equal(permitsStaticSession(undefined, live, ""), false);
-  assert.equal(permitsStaticSession("verified-backend", live, "https://unexpected.example"), false);
+  assert.equal(permitsStaticSession("verified-backend", live, "", ""), false);
+  assert.equal(permitsStaticSession("verified-backend", live, "", "https://unexpected.example"), false);
+  assert.equal(permitsStaticSession("verified-backend", live, "https://unexpected.example", live.origin), false);
+  assert.equal(permitsStaticSession("verified-backend", live, "", live.origin), true);
   assert.equal(sanitizeCmsRedirect("/cms/login/?redirect=%2Fcms%2Fusers"), "/cms");
   assert.equal(sanitizeCmsRedirect("/cms/posts/chi-tiet/?id=Vi%E1%BB%87t&return=a%26b"), "/cms/posts/chi-tiet/?id=Vi%E1%BB%87t&return=a%26b");
   assert.equal(sanitizeCmsRedirect("/cms/%2e%2e/%2f%2fevil.example"), "/cms");
@@ -104,5 +107,43 @@ test("in-flight session recovery cannot resurrect a user after logout", async ()
   allowResponse();
   await work;
   assert.equal(api.snapshot().status, "anonymous");
+  await assert.rejects(api.authenticated(read), { status: 401 });
+});
+
+test("same-user authorization changes fence old data and retain only the current principal", async () => {
+  let role = user.role;
+  let completeOldRead!: () => void;
+  const pending = new Promise<void>(done => { completeOldRead = done; });
+  let identities = 0;
+  const api = harness(async input => {
+    if (input === "/api/v1/auth/login") return envelope({ user, accessToken: "initial", expiresIn: "15m" });
+    if (input === "/api/v1/auth/me") {
+      identities++;
+      return envelope({ ...user, role, permissions: role.id === "r" ? user.permissions : [] });
+    }
+    if (role.id === "r") { await pending; return envelope("old privileged response"); }
+    return envelope(null, 403);
+  });
+  await api.login(credentials);
+  const oldRead = api.authenticated(read);
+  role = { id: "reader", code: "READER", name: "Reader" };
+  const identity = await Promise.all([api.me(), api.me()]);
+  assert.equal(identities, 1);
+  assert.deepEqual(identity[0].permissions, []);
+  completeOldRead();
+  await assert.rejects(oldRead, { kind: "aborted" });
+  await assert.rejects(api.authenticated(read), { status: 403 });
+  assert.equal(api.snapshot().status, "authenticated");
+});
+
+test("an in-flight account change cannot reuse the old principal epoch", async () => {
+  const api = harness(async input => {
+    if (input === "/api/v1/auth/login") return envelope({ user, accessToken: "old", expiresIn: "15m" });
+    if (input === "/api/v1/auth/me") return envelope({ ...user, id: "other" });
+    return envelope("protected");
+  });
+  await api.login(credentials);
+  await assert.rejects(api.me(), { kind: "aborted" });
+  assert.equal(api.snapshot().status, "expired");
   await assert.rejects(api.authenticated(read), { status: 401 });
 });

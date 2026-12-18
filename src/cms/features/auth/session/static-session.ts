@@ -9,6 +9,11 @@ export type StaticSession =
   | { status: "loading" | "anonymous" | "expired" | "locked" | "forbidden" | "unavailable" }
   | { status: "authenticated"; user: CmsAuthUser };
 
+/** Identifies a private query scope; never use the bearer or profile PII as a key. */
+export function authorizationScope(user: CmsAuthUser) {
+  return JSON.stringify([user.id, user.role.id, user.role.code, [...new Set(user.permissions)].sort()]);
+}
+
 const loading: StaticSession = { status: "loading" };
 type BrowserOptions = Parameters<typeof createBrowserApi>[0];
 type Token = { accessToken: string; expiresIn: string };
@@ -34,6 +39,7 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
   let revision = 0;
   let recoveredUser: CmsAuthUser | undefined;
   let recoveryAllowed = true;
+  let identityFlight: Promise<CmsAuthUser> | undefined;
   let logoutFlight: Promise<{ revoked: boolean; localSessionCleared: true }> | undefined;
   const listeners = new Set<() => void>();
   const publish = (value: StaticSession) => {
@@ -43,14 +49,24 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
   function reset(value: StaticSession) {
     revision++;
     recoveredUser = undefined;
+    identityFlight = undefined;
     api.clearSession();
     publish(value);
+  }
+
+  function publishUser(user: CmsAuthUser) {
+    if (snapshot.status === "authenticated" && authorizationScope(snapshot.user) !== authorizationScope(user)) {
+      revision++;
+      identityFlight = undefined;
+      api.fenceAuthorization();
+    }
+    publish({ status: "authenticated", user });
   }
 
   const api = createBrowserApi({
     ...options,
     onSessionRecovered: () => {
-      if (recoveredUser) publish({ status: "authenticated", user: recoveredUser });
+      if (recoveredUser) publishUser(recoveredUser);
       recoveredUser = undefined;
     },
     async recoverSession(): Promise<Token | null> {
@@ -146,16 +162,44 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
     await api.recover();
   }
 
+  function me() {
+    if (identityFlight) return identityFlight;
+    const expected = revision;
+    const pending = api.authenticated({ path: "/api/v1/auth/me", cache: "no-store", validate: isCmsAuthUser })
+      .then(({ data: user }) => {
+        if (expected !== revision || snapshot.status !== "authenticated")
+          throw new BackendRequestError("aborted");
+        if (user.id !== snapshot.user.id) {
+          reset({ status: "expired" });
+          throw new BackendRequestError("aborted");
+        }
+        if (user.status !== "ACTIVE") reset({ status: "locked" });
+        else publishUser(user);
+        return user;
+      }).catch(error => {
+        if (error instanceof BackendRequestError && expected === revision && snapshot.status === "authenticated") {
+          if (backendErrorStatus(error) === 403) reset({ status: "forbidden" });
+          if (backendErrorStatus(error) === 423) reset({ status: "locked" });
+          if (backendErrorStatus(error) === 401) reset({ status: "expired" });
+        }
+        throw error;
+      }).finally(() => { if (identityFlight === pending) identityFlight = undefined; });
+    identityFlight = pending;
+    return pending;
+  }
+
+  function sync(signedOut: boolean, stillCurrent: () => boolean = () => true) {
+    if (!signedOut && logoutFlight) {
+      void logoutFlight.then(() => { if (stillCurrent()) sync(false, stillCurrent); });
+      return;
+    }
+    recoveryAllowed = !signedOut;
+    reset({ status: signedOut ? "anonymous" : "loading" });
+    if (!signedOut) void start();
+  }
+
   return {
-    async me() {
-      const expected = revision;
-      const user = (await api.authenticated({ path: "/api/v1/auth/me", cache: "no-store", validate: isCmsAuthUser })).data;
-      if (expected !== revision || snapshot.status !== "authenticated" || snapshot.user.id !== user.id)
-        throw new BackendRequestError("aborted");
-      if (user.status === "LOCKED") reset({ status: "locked" });
-      else publish({ status: "authenticated", user });
-      return user;
-    },
+    me,
     login,
     authenticatedAsset: api.authenticatedAsset,
     logout,
@@ -166,18 +210,14 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    sync(signedOut: boolean) {
-      if (!signedOut && logoutFlight) return;
-      recoveryAllowed = !signedOut;
-      reset({ status: signedOut ? "anonymous" : "loading" });
-      if (!signedOut) void start();
-    },
+    sync,
     async authenticated<T>(request: BrowserApiRequest<T>) {
       const expected = revision;
       try { return await api.authenticated(request); }
       catch (error) {
         if (expected === revision && snapshot.status === "authenticated" && error instanceof BackendRequestError) {
           if (backendErrorStatus(error) === 423) reset({ status: "locked" });
+          if (backendErrorStatus(error) === 403) void me().catch(() => undefined);
           if (backendErrorStatus(error) === 401) {
             if ((request.method ?? "GET") === "GET") reset({ status: "expired" });
             else await api.recover(); // Preserve the original outcome; never replay a write.

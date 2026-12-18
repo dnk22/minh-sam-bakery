@@ -6,7 +6,29 @@ import { permitsStaticSession } from "../../../lib/api/static-deployment.ts";
 import { CmsApiError } from "./errors.ts";
 
 export const STATIC_SESSION_SIGNAL = "minhsam-cms-static-session-v1";
+const logoutNoticeKey = STATIC_SESSION_SIGNAL + "-logout";
 let localSignOut = false;
+
+export function currentSignOutSignal() {
+  const signal = storageValue();
+  return signal?.startsWith("out:") ? signal : null;
+}
+
+export function recordLogoutOutcome(signal: string | null, revoked: boolean) {
+  if (!signal || currentSignOutSignal() !== signal) return;
+  try {
+    sessionStorage.setItem(logoutNoticeKey, signal + (revoked ? ":revoked" : ":unverified"));
+  } catch { /* An unavailable browser store must not imply revocation. */ }
+}
+
+export function logoutOutcome(): "revoked" | "unverified" | null {
+  const signal = currentSignOutSignal();
+  if (!signal) return null;
+  try {
+    if (sessionStorage.getItem(logoutNoticeKey) === signal + ":revoked") return "revoked";
+  } catch { /* With only a sign-out fence, revocation is not confirmed. */ }
+  return "unverified";
+}
 
 function storageValue() {
   try { return globalThis.localStorage?.getItem(STATIC_SESSION_SIGNAL); } catch { return null; }
@@ -26,7 +48,7 @@ export const staticSession = createStaticSession({
 export function syncStaticSession(event: StorageEvent) {
   if (event.key !== STATIC_SESSION_SIGNAL || event.newValue !== storageValue()) return;
   localSignOut = event.newValue?.startsWith("out:") ?? true;
-  staticSession.sync(localSignOut);
+  staticSession.sync(localSignOut, () => storageValue() === event.newValue);
 }
 
 export function normalizeCmsError(error: unknown): CmsApiError {
