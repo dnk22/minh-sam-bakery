@@ -10,7 +10,7 @@ export function CategorySectionFooter() {
         <span aria-hidden="true" className="hidden h-px w-3 shrink-0 bg-outline-variant min-[360px]:block md:w-8" />
         <span className="whitespace-nowrap font-label-eyebrow text-[9px] leading-4 font-semibold tracking-normal uppercase sm:text-[10px] md:text-label-eyebrow md:tracking-[0.14em] lg:tracking-[0.18em]">Danh Mục Sản Phẩm</span>
       </div>
-      <Link className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded font-label-ui text-[11px] leading-4 font-medium text-primary transition-colors hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-[12px] md:text-label-ui md:tracking-wider md:uppercase" href={routes.search}>Xem toàn bộ menu bánh →</Link>
+      <Link prefetch={false} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded font-label-ui text-[11px] leading-4 font-medium text-primary transition-colors hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-[12px] md:text-label-ui md:tracking-wider md:uppercase" href={routes.search}>Xem toàn bộ menu bánh →</Link>
     </Reveal>
   );
 }

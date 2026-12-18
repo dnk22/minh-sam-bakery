@@ -12,6 +12,7 @@ export function CategoryCard({ category, index }: { category: CatalogCategory; i
 
   return (
     <Link
+      prefetch={false}
       className={`group relative flex h-full min-h-[190px] min-w-0 flex-col justify-end overflow-hidden rounded bg-surface-container p-3 shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-[220px] md:min-h-[260px] lg:min-h-[300px] ${isHorizontal ? "md:justify-center md:p-6" : isLarge ? "md:p-6" : "md:p-4"}`}
       href={routes.category(category.slug)}
     >

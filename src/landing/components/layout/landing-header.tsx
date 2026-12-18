@@ -171,6 +171,7 @@ function HeaderNavigation({
               ref={productsMenuRef}
             >
               <Link
+                prefetch={false}
                 aria-current={productsActive ? "page" : undefined}
                 aria-expanded={isDesktopProductsOpen}
                 aria-haspopup="true"
@@ -190,6 +191,7 @@ function HeaderNavigation({
                 >
                   {categories.map((category) => (
                     <Link
+                      prefetch={false}
                       aria-current={
                         activeCategorySlug === category.slug
                           ? "page"
@@ -217,6 +219,7 @@ function HeaderNavigation({
             ))}
           </nav>
           <Link
+            prefetch={false}
             aria-label="Tìm kiếm sản phẩm"
             aria-current={pathname === routes.search ? "page" : undefined}
             title="Tìm kiếm sản phẩm"
@@ -231,6 +234,7 @@ function HeaderNavigation({
             <Search aria-hidden="true" className="size-5" />
           </Link>
           <Link
+            prefetch={false}
             aria-label={
               cartHydrated && cartCount > 0
                 ? `Giỏ hàng, ${cartCount} sản phẩm`
@@ -326,6 +330,7 @@ function HeaderNavigation({
               >
                 {categories.map((category) => (
                   <Link
+                    prefetch={false}
                     aria-current={
                       activeCategorySlug === category.slug ? "page" : undefined
                     }
@@ -350,6 +355,7 @@ function HeaderNavigation({
               />
             ))}
             <Link
+              prefetch={false}
               aria-current={pathname === routes.cart ? "page" : undefined}
               className={`flex items-center justify-between border-b border-secondary-fixed/15 py-5 font-headline-sm text-headline-sm transition-colors hover:text-secondary-fixed-dim ${pathname === routes.cart ? "font-semibold text-secondary-fixed" : "text-secondary-fixed"}`}
               href={routes.cart}
@@ -396,6 +402,7 @@ function MobileNavigationLink({
 }) {
   return (
     <Link
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-3 border-b border-secondary-fixed/15 py-5 font-headline-sm text-headline-sm transition-colors hover:text-secondary-fixed-dim ${active ? "font-semibold text-secondary-fixed" : "text-secondary-fixed"}`}
       href={href}
@@ -416,6 +423,7 @@ function BrandLink({
 }) {
   return (
     <Link
+      prefetch={false}
       className="group flex items-center gap-space-sm text-left"
       data-path="trang-chu"
       href={routes.homeHero}
@@ -453,6 +461,7 @@ function NavigationLink({
 }) {
   return (
     <Link
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       className={`py-space-xs font-label-ui text-label-ui uppercase tracking-wider transition-colors hover:text-secondary-fixed ${active ? "font-semibold text-secondary-fixed" : "text-secondary-fixed-dim/80"}`}
       data-path={path}

@@ -56,6 +56,7 @@ export function HeroSection({ banners = [] }: { banners?: LandingBanner[] }) {
                 Khám phá các dòng bánh
               </a>
               <Link
+                prefetch={false}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded px-6 py-3 font-label-ui text-label-ui uppercase tracking-wider text-secondary-fixed transition-colors hover:bg-primary-container/80 sm:w-auto lg:px-8 lg:py-4"
                 href={routes.about}
               >

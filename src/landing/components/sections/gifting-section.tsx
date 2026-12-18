@@ -56,7 +56,7 @@ export function GiftingSection({ banners = [] }: { banners?: LandingBanner[] }) 
           </StaggerReveal>
           <Reveal className="reveal-split-right" delay={0.3} x="var(--reveal-x)" y="var(--reveal-y)">
             <div className="flex flex-wrap items-center gap-4">
-              <Link className="w-full px-5 py-3.5 bg-secondary-fixed text-center text-on-secondary-fixed font-label-ui font-medium text-[12px] leading-5 uppercase tracking-[0.06em] rounded hover:bg-secondary-fixed-dim transition-all shadow-md sm:w-auto sm:px-8 md:text-label-ui md:tracking-wider" href={routes.category("qua-tang")}>Khám phá bộ sưu tập quà tặng</Link>
+              <Link prefetch={false} className="w-full px-5 py-3.5 bg-secondary-fixed text-center text-on-secondary-fixed font-label-ui font-medium text-[12px] leading-5 uppercase tracking-[0.06em] rounded hover:bg-secondary-fixed-dim transition-all shadow-md sm:w-auto sm:px-8 md:text-label-ui md:tracking-wider" href={routes.category("qua-tang")}>Khám phá bộ sưu tập quà tặng</Link>
               {/* <button className="px-8 py-3.5 bg-transparent text-secondary-fixed font-label-ui text-label-ui uppercase tracking-wider rounded hover:bg-primary/50 transition-all">Tư vấn quà doanh nghiệp</button> */}
             </div>
           </Reveal>

@@ -55,9 +55,13 @@ try {
       }, { durationThreshold: 16 });
     });
     const responses = new Set();
+    const otherRoutePayloads = new Set();
     page.on("response", response => {
       const url = new URL(response.url());
-      if (response.ok() && url.origin === origin && url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js")) responses.add(url.pathname);
+      if (!response.ok() || url.origin !== origin) return;
+      if (url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js")) responses.add(url.pathname);
+      if (name === "home" && url.pathname.slice(1).includes("/") && url.pathname.endsWith(".txt"))
+        otherRoutePayloads.add(url.pathname);
     });
     assert.equal((await page.goto(origin + path)).status(), 200, name);
     const target = page.locator(selector).first();
@@ -66,6 +70,7 @@ try {
     // Freeze the initial transfer before any interaction. A tap in the
     // middle of the home container can hit a promotional link and load a
     // second route; those bytes do not belong to the initial page.
+    assert.equal(otherRoutePayloads.size, 0, "Home must not eagerly fetch another route payload: " + [...otherRoutePayloads].join(", "));
     const initialScripts = [...responses];
     const transferBytes = await page.evaluate(() =>
       performance.getEntriesByType("navigation").concat(performance.getEntriesByType("resource"))
