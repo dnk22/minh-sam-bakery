@@ -1,9 +1,10 @@
 import { createBrowserApi, type BrowserApiRequest } from "../../../../lib/api/browser-client.ts";
 import { backendErrorStatus, BackendRequestError } from "../../../../lib/api/errors.ts";
 import type { LoginCredentials } from "../schemas/login.schema.ts";
-import { isCmsAuthUser, isLogoutResult, isRecord, parseDurationSeconds } from "../lib/validation.ts";
+import { isCmsAuthUser, isCmsAuthTokens, isCmsLoginResult, isLogoutResult } from "../lib/validation.ts";
 import { toCmsAuthBackendError } from "../lib/auth-errors.ts";
-import type { CmsAuthUser } from "../types.ts";
+import { isOpaqueRefreshToken, type createTabRefreshStore } from "./tab-refresh-store.ts";
+import type { CmsAuthUser, CmsAuthTokens, CmsLoginResult } from "../types.ts";
 
 export type StaticSession =
   | { status: "loading" | "anonymous" | "expired" | "locked" | "forbidden" | "unavailable" }
@@ -16,27 +17,27 @@ export function authorizationScope(user: CmsAuthUser) {
 
 const loading: StaticSession = { status: "loading" };
 type BrowserOptions = Parameters<typeof createBrowserApi>[0];
-type Token = { accessToken: string; expiresIn: string };
-
-function isAccessToken(value: unknown): value is Token {
-  return isRecord(value) && !("refreshToken" in value) &&
-    typeof value.accessToken === "string" && value.accessToken.length > 0 &&
-    typeof value.expiresIn === "string" && parseDurationSeconds(value.expiresIn) !== null;
+function isSpaTokens(value: unknown): value is CmsAuthTokens {
+  return isCmsAuthTokens(value) && isOpaqueRefreshToken(value.refreshToken) &&
+    /^[\x21-\x7e]+$/.test(value.accessToken) && value.accessToken.length <= 8192;
 }
 
-function isLogin(value: unknown): value is Token & { user: CmsAuthUser } {
-  return isAccessToken(value) && "user" in value && isCmsAuthUser(value.user);
+function isSpaLogin(value: unknown): value is CmsLoginResult {
+  return isCmsLoginResult(value) && isSpaTokens(value);
 }
 
 /** Injectable so fixture validation never connects to a real Backend. */
 export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | "baseUrl"> & {
-  supportsCookieSession: () => boolean;
+  supportsSpaSession: () => boolean;
+  scope: () => string | null;
+  credentials: ReturnType<typeof createTabRefreshStore>;
   lock: <T>(operation: () => Promise<T>) => Promise<T>;
-  sessionSignal: (signedOut: boolean) => void;
+  sessionSignal: (signedOut: boolean) => string;
   signedOut: () => boolean;
 }) {
   let snapshot = loading;
   let revision = 0;
+  let ownedScope: string | null = null;
   let recoveredUser: CmsAuthUser | undefined;
   let recoveryAllowed = true;
   let identityFlight: Promise<CmsAuthUser> | undefined;
@@ -46,7 +47,8 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
     snapshot = value;
     listeners.forEach(listener => listener());
   };
-  function reset(value: StaticSession) {
+  function reset(value: StaticSession, clearCredential = true) {
+    if (clearCredential) options.credentials.clear();
     revision++;
     recoveredUser = undefined;
     identityFlight = undefined;
@@ -64,43 +66,57 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
   }
 
   const api = createBrowserApi({
-    ...options,
+    baseUrl: options.baseUrl,
+    fetchImpl: options.fetchImpl,
     onSessionRecovered: () => {
       if (recoveredUser) publishUser(recoveredUser);
       recoveredUser = undefined;
     },
-    async recoverSession(): Promise<Token | null> {
-      const generation = revision;
+    async recoverSession(): Promise<{ accessToken: string } | null> {
+      const expected = revision;
+      const generation = options.scope();
       if (!recoveryAllowed || options.signedOut()) return null;
-      if (!options.supportsCookieSession()) {
-        publish({ status: "unavailable" });
-        return null;
-      }
+      if (!options.supportsSpaSession()) { publish({ status: "unavailable" }); return null; }
+      const current = () => revision === expected && options.scope() === generation && !options.signedOut();
       return options.lock(async () => {
-        if (revision !== generation || options.signedOut()) return null;
+        if (!current()) return null;
+        const refreshToken = options.credentials.take();
+        if (!refreshToken || !generation) {
+          reset({ status: snapshot.status === "authenticated" ? "expired" : "anonymous" });
+          return null;
+        }
+        let rotated = false;
         try {
-          const token = (await api.sessionRequest({
-            path: "/api/v1/auth/refresh", method: "POST", body: {}, validate: isAccessToken,
+          const token = (await api.publicRequest({
+            path: "/api/v1/auth/refresh", method: "POST", body: { refreshToken }, cache: "no-store", validate: isSpaTokens,
           })).data;
-          if (revision !== generation || options.signedOut()) return null;
+          if (!current()) return null;
+          if (!options.credentials.replace(token.refreshToken, generation)) {
+            reset({ status: "unavailable" });
+            return null;
+          }
+          rotated = true;
           const user = (await api.identifySession({
-            path: "/api/v1/auth/me", cache: "no-store", validate: isCmsAuthUser,
+            path: "/api/v1/auth/me", validate: isCmsAuthUser,
           }, token.accessToken)).data;
-          if (revision !== generation || options.signedOut()) return null;
+          if (!current()) return null;
           if (user.status !== "ACTIVE") { reset({ status: "locked" }); return null; }
           if (snapshot.status === "authenticated" && snapshot.user.id !== user.id) {
-            // Never apply one account's replay or query results to another account.
             reset({ status: "expired" });
             return null;
           }
+          ownedScope = generation;
           recoveredUser = user;
-          return token;
+          return { accessToken: token.accessToken };
         } catch (error) {
-          if (revision !== generation || options.signedOut()) return null;
-          const failure = toCmsAuthBackendError(error, "refresh");
-          reset({ status: failure.kind === "unauthorized" ? "expired"
+          if (!current()) return null;
+          const failure = toCmsAuthBackendError(error, rotated ? "me" : "refresh");
+          const status = failure.kind === "unauthorized" ? "expired"
             : failure.kind === "locked" ? "locked"
-            : failure.kind === "forbidden" ? "forbidden" : "unavailable" });
+            : failure.kind === "forbidden" ? "forbidden" : "unavailable";
+          // If /me failed transiently, only the already-rotated credential
+          // can be retried. Never retry the spent credential after a lost reply.
+          reset({ status }, !(rotated && status === "unavailable"));
           return null;
         }
       });
@@ -108,28 +124,39 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
   });
 
   async function login(credentials: LoginCredentials, signal?: AbortSignal) {
-    if (!options.supportsCookieSession()) throw new BackendRequestError("configuration");
+    if (!options.supportsSpaSession()) throw new BackendRequestError("configuration");
     if (logoutFlight) await logoutFlight;
-    reset(loading);
-    const generation = revision;
+    if (!options.credentials.clear()) {
+      reset({ status: "unavailable" });
+      throw new BackendRequestError("configuration");
+    }
+    reset(loading, false);
+    const expected = revision;
+    const previousScope = options.scope();
+    const current = () => expected === revision && previousScope === options.scope();
     return options.lock(async () => {
-      if (generation !== revision) throw new BackendRequestError("aborted");
+      if (!current()) throw new BackendRequestError("aborted");
       try {
-        const result = (await api.sessionRequest({
-          path: "/api/v1/auth/login", method: "POST", body: credentials, signal, validate: isLogin,
+        const result = (await api.publicRequest({
+          path: "/api/v1/auth/login", method: "POST", body: credentials, signal, cache: "no-store", validate: isSpaLogin,
         })).data;
-        if (generation !== revision) throw new BackendRequestError("aborted");
+        if (!current()) throw new BackendRequestError("aborted");
         if (result.user.status !== "ACTIVE") {
           reset({ status: "locked" });
           throw new BackendRequestError("http", { status: 423 });
         }
-        options.sessionSignal(false);
+        const nextScope = options.sessionSignal(false);
+        if (!options.credentials.replace(result.refreshToken, nextScope)) {
+          reset({ status: "unavailable" });
+          throw new BackendRequestError("configuration");
+        }
+        ownedScope = nextScope;
         recoveryAllowed = true;
         api.setSession({ accessToken: result.accessToken });
         publish({ status: "authenticated", user: result.user });
         return result.user;
       } catch (error) {
-        if (generation === revision) reset({ status: "anonymous" });
+        if (current()) reset({ status: "anonymous" });
         throw error;
       }
     });
@@ -137,19 +164,21 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
 
   function logout(signal?: AbortSignal) {
     if (logoutFlight) return logoutFlight;
+    const accessToken = api.accessToken();
+    const refreshToken = options.credentials.take();
     recoveryAllowed = false;
+    const signOutScope = options.sessionSignal(true);
     reset({ status: "anonymous" });
-    options.sessionSignal(true);
     logoutFlight = options.lock(async () => {
       let revoked = false;
       try {
-        if (options.supportsCookieSession()) {
-          const response = await api.sessionRequest({
-            path: "/api/v1/auth/logout", method: "POST", body: {}, signal, validate: isLogoutResult,
-          });
+        if (accessToken && refreshToken && options.supportsSpaSession() && options.scope() === signOutScope) {
+          const response = await api.identifySession({
+            path: "/api/v1/auth/logout", method: "POST", body: { refreshToken }, signal, validate: isLogoutResult,
+          }, accessToken);
           revoked = response.data.revoked;
         }
-      } catch { /* An unreachable server cannot confirm revocation. Keep the local sign-out fence. */ }
+      } catch { /* An expired bearer or lost response cannot confirm revocation. Do not retry. */ }
       return { revoked, localSessionCleared: true as const };
     }).finally(() => { logoutFlight = undefined; });
     return logoutFlight;
@@ -158,16 +187,19 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
   async function start() {
     if (!recoveryAllowed || options.signedOut()) { reset({ status: "anonymous" }); return; }
     if (snapshot.status === "authenticated") return;
+    if (!options.supportsSpaSession()) { publish({ status: "unavailable" }); return; }
+    if (!options.credentials.read()) { reset({ status: "anonymous" }); return; }
     publish(loading);
     await api.recover();
   }
 
   function me() {
     if (identityFlight) return identityFlight;
+    if (snapshot.status === "authenticated" && !isCurrentSession()) return Promise.reject(new BackendRequestError("aborted"));
     const expected = revision;
     const pending = api.authenticated({ path: "/api/v1/auth/me", cache: "no-store", validate: isCmsAuthUser })
       .then(({ data: user }) => {
-        if (expected !== revision || snapshot.status !== "authenticated")
+        if (expected !== revision || snapshot.status !== "authenticated" || !isCurrentSession())
           throw new BackendRequestError("aborted");
         if (user.id !== snapshot.user.id) {
           reset({ status: "expired" });
@@ -188,20 +220,29 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
     return pending;
   }
 
-  function sync(signedOut: boolean, stillCurrent: () => boolean = () => true) {
-    if (!signedOut && logoutFlight) {
-      void logoutFlight.then(() => { if (stillCurrent()) sync(false, stillCurrent); });
-      return;
-    }
-    recoveryAllowed = !signedOut;
-    reset({ status: signedOut ? "anonymous" : "loading" });
-    if (!signedOut) void start();
+  function isCurrentSession() {
+    if (ownedScope && ownedScope === options.scope() && !options.signedOut()) return true;
+    reset({ status: "anonymous" });
+    return false;
+  }
+
+  function sync() {
+    // Other tabs receive a generation change, never credentials. A new sign-in
+    // invalidates old local state without attempting remote logout of another tab.
+    ownedScope = null;
+    recoveryAllowed = !options.signedOut();
+    reset({ status: "anonymous" });
   }
 
   return {
     me,
     login,
-    authenticatedAsset: api.authenticatedAsset,
+    async authenticatedAsset(path: string, signal?: AbortSignal) {
+      if (snapshot.status === "authenticated" && !isCurrentSession()) throw new BackendRequestError("aborted");
+      const blob = await api.authenticatedAsset(path, signal);
+      if (!isCurrentSession()) throw new BackendRequestError("aborted");
+      return blob;
+    },
     logout,
     start,
     snapshot: () => snapshot,
@@ -212,8 +253,13 @@ export function createStaticSession(options: Pick<BrowserOptions, "fetchImpl" | 
     },
     sync,
     async authenticated<T>(request: BrowserApiRequest<T>) {
+      if (snapshot.status === "authenticated" && !isCurrentSession()) throw new BackendRequestError("aborted");
       const expected = revision;
-      try { return await api.authenticated(request); }
+      try {
+        const result = await api.authenticated(request);
+        if (!isCurrentSession()) throw new BackendRequestError("aborted");
+        return result;
+      }
       catch (error) {
         if (expected === revision && snapshot.status === "authenticated" && error instanceof BackendRequestError) {
           if (backendErrorStatus(error) === 423) reset({ status: "locked" });

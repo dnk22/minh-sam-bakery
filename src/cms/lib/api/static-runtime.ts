@@ -1,16 +1,17 @@
 import { createStaticSession } from "../../features/auth/session/static-session.ts";
+import { createTabRefreshStore } from "../../features/auth/session/tab-refresh-store.ts";
 import { withSessionLock } from "../../features/auth/session/refresh-coordinator.ts";
 import { backendErrorStatus, BackendRequestError } from "../../../lib/api/errors.ts";
 import type { BrowserApiRequest } from "../../../lib/api/browser-client.ts";
-import { permitsStaticSession } from "../../../lib/api/static-deployment.ts";
+import { permitsSpaCmsSession } from "../../../lib/api/static-deployment.ts";
 import { CmsApiError } from "./errors.ts";
 
-export const STATIC_SESSION_SIGNAL = "minhsam-cms-static-session-v1";
+export const STATIC_SESSION_SIGNAL = "minhsam-cms-spa-session-v1";
 const logoutNoticeKey = STATIC_SESSION_SIGNAL + "-logout";
-let localSignOut = false;
+let localScope: string | null = null;
 
 export function currentSignOutSignal() {
-  const signal = storageValue();
+  const signal = scope();
   return signal?.startsWith("out:") ? signal : null;
 }
 
@@ -34,24 +35,31 @@ function storageValue() {
   try { return globalThis.localStorage?.getItem(STATIC_SESSION_SIGNAL); } catch { return null; }
 }
 
+function scope() {
+  return localScope ?? storageValue();
+}
+
 export const staticSession = createStaticSession({
-  supportsCookieSession: () => permitsStaticSession(process.env.NEXT_PUBLIC_CMS_COOKIE_SESSION),
+  supportsSpaSession: () => permitsSpaCmsSession(process.env.NEXT_PUBLIC_CMS_AUTH_MODE),
   lock: withSessionLock,
-  signedOut: () => localSignOut || storageValue()?.startsWith("out:") === true,
+  scope,
+  credentials: createTabRefreshStore(scope),
+  signedOut: () => scope()?.startsWith("out:") === true,
   sessionSignal(signedOut) {
-    localSignOut = signedOut;
-    try { globalThis.localStorage.setItem(STATIC_SESSION_SIGNAL, (signedOut ? "out:" : "in:") + crypto.randomUUID()); }
-    catch { /* The sign-out fence still holds in this document. */ }
+    const next = (signedOut ? "out:" : "in:") + crypto.randomUUID();
+    try { globalThis.localStorage.setItem(STATIC_SESSION_SIGNAL, next); localScope = null; }
+    catch { localScope = next; /* No reload recovery when the shared scope cannot be saved. */ }
+    return next;
   },
 });
 
 export function syncStaticSession(event: StorageEvent) {
-  if (event.key !== STATIC_SESSION_SIGNAL || event.newValue !== storageValue()) return;
-  localSignOut = event.newValue?.startsWith("out:") ?? true;
-  staticSession.sync(localSignOut, () => storageValue() === event.newValue);
+  if ((event.key !== STATIC_SESSION_SIGNAL && event.key !== null) || event.newValue !== storageValue()) return;
+  localScope = null;
+  staticSession.sync();
 }
 
-export function normalizeCmsError(error: unknown): CmsApiError {
+export function normalizeCmsError(error: unknown, includeFields = true): CmsApiError {
   if (error instanceof CmsApiError) return error;
   if (!(error instanceof BackendRequestError)) return new CmsApiError("UNAVAILABLE", "Không thể hoàn tất yêu cầu.");
   const status = backendErrorStatus(error);
@@ -68,7 +76,7 @@ export function normalizeCmsError(error: unknown): CmsApiError {
   const fallback = error.kind === "timeout"
     ? ["TIMEOUT", "Hệ thống phản hồi quá lâu."] : ["UNAVAILABLE", "Dịch vụ quản trị đang tạm gián đoạn."];
   const [code, message] = messages[status ?? 0] ?? fallback;
-  const details = error.data;
+  const details = includeFields ? error.data : undefined;
   const errors = details && typeof details === "object" && "errors" in details && Array.isArray(details.errors) ? details.errors : [];
   const fields = Object.fromEntries(errors.flatMap((entry: unknown) => {
     if (!entry || typeof entry !== "object" || !("field" in entry) || !("message" in entry)

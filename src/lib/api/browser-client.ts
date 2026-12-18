@@ -12,9 +12,8 @@ export function browserApiBase(override = process.env.NEXT_PUBLIC_BACKEND_BASE_U
 }
 
 /**
- * Infrastructure only: the supplied recovery function must use a verified
- * Backend-managed cookie contract. Neither this transport nor consumers
- * receive or persist a refresh token.
+ * Infrastructure only: the session owns refresh credentials. This transport
+ * stores only the access credential in memory and never sends cookies.
  */
 export function createBrowserApi(options: {
   recoverSession: SessionRecovery;
@@ -51,13 +50,13 @@ export function createBrowserApi(options: {
     return pending;
   }
 
-  function send<T>(request: BrowserApiRequest<T>, credentials: RequestCredentials, accessToken?: string) {
+  function send<T>(request: BrowserApiRequest<T>, accessToken?: string) {
     return requestApiEnvelope({
       ...request,
       baseUrl,
       fetchImpl: options.fetchImpl,
       accessToken,
-      browser: { credentials },
+      browser: { credentials: "omit" },
     });
   }
 
@@ -91,11 +90,11 @@ export function createBrowserApi(options: {
   }
 
   return {
-    publicRequest: <T>(request: BrowserApiRequest<T>) => send(request, "omit"),
-    sessionRequest: <T>(request: BrowserApiRequest<T>) => send({ ...request, cache: "no-store" }, "include"),
-    identifySession: <T>(request: BrowserApiRequest<T>, accessToken: string) => send(request, "omit", accessToken),
+    publicRequest: <T>(request: BrowserApiRequest<T>) => send(request),
+    identifySession: <T>(request: BrowserApiRequest<T>, accessToken: string) => send({ ...request, cache: "no-store" }, accessToken),
+    accessToken: () => session?.accessToken,
     authenticated: <T>(request: BrowserApiRequest<T>) =>
-      forSession((token, signal) => send({ ...request, signal }, "omit", token), (request.method ?? "GET") === "GET", request.signal),
+      forSession((token, signal) => send({ ...request, signal }, token), (request.method ?? "GET") === "GET", request.signal),
     authenticatedAsset: (path: string, signal?: AbortSignal) =>
       forSession(async (accessToken, signal) => {
         const response = await fetchApiResponse({ path, baseUrl, accessToken, signal,

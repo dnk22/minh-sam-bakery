@@ -126,7 +126,7 @@ export function ThemeModal({ state, onStateChange, onDelete, onActivate }: {
         </CmsButton>
       </> : theme ? <>
         {configValid ? <CmsButton type="button" variant="outline" asChild>
-          <a href={buildStaticContentRoute("themePreview", theme.id)} target="_blank" rel="noopener noreferrer"><Eye size={16} aria-hidden="true" /> Xem trước</a>
+          <a href={buildStaticContentRoute("themePreview", theme.id)}><Eye size={16} aria-hidden="true" /> Xem trước</a>
         </CmsButton> : null}
         {!theme.isActive && configValid ? <CmsButton type="button" onClick={() => onActivate(theme)}>
           <Power size={16} aria-hidden="true" /> Kích hoạt

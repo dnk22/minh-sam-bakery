@@ -10,3 +10,15 @@ export function permitsStaticSession(mode: string | undefined, url: Pick<Locatio
   }
   return true;
 }
+
+/** No cookie-mode fallback and no Backend override for the SPA auth entry point. */
+export function permitsSpaCmsSession(
+  mode: string | undefined,
+  url: Pick<Location, "hostname" | "protocol" | "origin"> | undefined = globalThis.location,
+  override = process.env.NEXT_PUBLIC_BACKEND_BASE_URL,
+  approvedOrigin = process.env.NEXT_PUBLIC_STATIC_APPROVED_ORIGIN,
+) {
+  if (override?.trim()) return false;
+  if (mode === "spa-fixture") return permitsStaticSession("fixture", url, "", approvedOrigin);
+  return mode === "spa-bearer" && permitsStaticSession("verified-backend", url, "", approvedOrigin);
+}

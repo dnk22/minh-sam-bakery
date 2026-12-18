@@ -23,7 +23,7 @@ export class AuthClientError extends Error {
 export const authApi = {
   async login(credentials: LoginCredentials, signal?: AbortSignal) {
     try { return await staticSession.login(credentials, signal); }
-    catch (error) { throw new AuthClientError(normalizeCmsError(error)); }
+    catch (error) { throw new AuthClientError(normalizeCmsError(error, false)); }
   },
   me: () => staticSession.me(),
   logout: (signal?: AbortSignal) => staticSession.logout(signal),

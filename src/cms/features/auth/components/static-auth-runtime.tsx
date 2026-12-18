@@ -74,7 +74,7 @@ export function CmsAuthGuard({ children, shell = true }: { children: ReactNode; 
   if (session.status === "forbidden") return <CmsSessionState kind="forbidden" />;
   if (session.status === "unavailable") return <CmsSessionState kind="unavailable" onRetry={() => { void staticSession.start(); }} />;
   if (session.status !== "authenticated") {
-    return <Suspense fallback={<CmsAuthLoading />}><LoginRedirect reason={session.status === "locked" ? "locked" : undefined} /></Suspense>;
+    return <Suspense fallback={<CmsAuthLoading />}><LoginRedirect reason={session.status === "locked" ? "locked" : session.status === "expired" ? "session-expired" : undefined} /></Suspense>;
   }
   return <Fragment key={authorizationScope(session.user)}>
     {shell ? <CmsShell user={toCmsProfileUser(session.user)} notificationSlot={<NotificationBell />}>{children}</CmsShell> : children}

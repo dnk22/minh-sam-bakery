@@ -18,17 +18,17 @@ test("default sends a relative API path and preserves query encoding; override m
   }
 });
 
-test("public reads omit cookies; cookie session calls never cache or follow redirects", async () => {
+test("public and bearer calls omit cookies; identity never caches or follows redirects", async () => {
   const requests: { url: string; init?: RequestInit }[] = [];
   const api = createBrowserApi({ baseUrl: "", recoverSession: async () => null, fetchImpl: async (url, init) => {
     requests.push({ url: String(url), init });
     return reply();
   } });
   await api.publicRequest(opts);
-  await api.sessionRequest({ path: "/api/v1/auth/me", validate });
+  await api.identifySession({ path: "/api/v1/auth/me", validate }, "fixture-only");
   assert.equal(requests[0].url, apiPath);
   assert.equal(requests[0].init?.credentials, "omit");
-  assert.equal(requests[1].init?.credentials, "include");
+  assert.equal(requests[1].init?.credentials, "omit");
   assert.equal(requests[1].init?.cache, "no-store");
   assert.equal(requests[1].init?.redirect, "error");
 });
