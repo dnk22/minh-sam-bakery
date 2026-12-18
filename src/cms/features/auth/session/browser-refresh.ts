@@ -1,3 +1,4 @@
+/** Historical BFF characterization only. Do not import into the static runtime. */
 import { CmsApiError } from "../../../lib/api/errors.ts";
 import { sessionRefreshStore } from "../stores/session-refresh.store.ts";
 import { cmsLoginUrl } from "../lib/redirect.ts";

@@ -33,6 +33,7 @@ for (const path of (await readdir(root, { recursive: true })).sort()) {
       /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|fixture-session-secret|bakery-fixture-(?:access|refresh)|bakery-fixture-person@example\.test/.test(content.toString())) {
     throw new Error(`Fixture or credential in export: ${path}`);
   }
+  if (path.endsWith(".js") && content.includes("/api/cms/")) throw new Error(`Legacy BFF route in static bundle: ${path}`);
   bytes += info.size;
   files.push({ path, sha256: createHash("sha256").update(content).digest("hex") });
 }

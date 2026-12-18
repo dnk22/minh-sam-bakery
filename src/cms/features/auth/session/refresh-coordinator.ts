@@ -1,13 +1,14 @@
+/** Historical BFF characterization path; the static runtime uses session-lock.ts directly. */
+import { withSessionLock } from "./session-lock.ts";
+export { withSessionLock } from "./session-lock.ts";
 import type { RecoveryResult } from "./refresh-retry-policy.ts";
 
-const LOCK = "minhsam-cms-session-refresh";
 const RESULT_KEY = "minhsam-cms-refresh-result";
 const SCOPE_KEY = "minhsam-cms-session-scope";
 const RESULT_TTL_MS = 120_000;
 type SharedResult = { version: string; scope: string; at: number; result: RecoveryResult };
 let localResult: SharedResult | null = null;
 let localScope = "initial";
-let localLock = Promise.resolve();
 
 function read(key: string) {
   try { return typeof window === "undefined" ? null : window.localStorage.getItem(key); }
@@ -42,14 +43,6 @@ function sharedResult(): SharedResult | null {
 }
 export function refreshVersion() {
   return sharedResult()?.version ?? "";
-}
-export async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
-  if (typeof window !== "undefined" && navigator.locks) {
-    return await navigator.locks.request(LOCK, action);
-  }
-  const result = localLock.then(action);
-  localLock = result.then(() => undefined, () => undefined);
-  return result;
 }
 export function coordinateRefresh(observedVersion: string, recover: () => Promise<RecoveryResult>): Promise<RecoveryResult> {
   const scope = sessionScope();

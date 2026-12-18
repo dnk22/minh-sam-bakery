@@ -1,3 +1,4 @@
+/** Historical BFF characterization only. Static features must use static-runtime.ts. */
 import { CmsApiError } from "./errors.ts";
 import { assertRecoveryScope, awaitRecovery, browserRefresh, redirectAfterRecovery, refreshVersion, sessionScope } from "../../features/auth/session/browser-refresh.ts";
 import { canReplayAfterUnauthorized, CMS_PREAUTH_REJECTION_HEADER, isProtectedCmsRequest } from "../../features/auth/lib/replay-policy.ts";

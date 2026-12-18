@@ -1,6 +1,6 @@
 import { createStaticSession } from "../../features/auth/session/static-session.ts";
 import { createTabRefreshStore } from "../../features/auth/session/tab-refresh-store.ts";
-import { withSessionLock } from "../../features/auth/session/refresh-coordinator.ts";
+import { withSessionLock } from "../../features/auth/session/session-lock.ts";
 import { backendErrorStatus, BackendRequestError } from "../../../lib/api/errors.ts";
 import type { BrowserApiRequest } from "../../../lib/api/browser-client.ts";
 import { permitsSpaCmsSession } from "../../../lib/api/static-deployment.ts";
