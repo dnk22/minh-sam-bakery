@@ -3,7 +3,7 @@ import "server-only";
 import { BackendRequestError } from "./errors";
 import { requestApiEnvelope, type BackendRequestOptions } from "./transport";
 
-const DEFAULT_BACKEND_URL = "https://minh-sam-backend.onrender.com";
+const DEFAULT_BACKEND_URL = "https://minhsambakery.vn";
 
 export function backendBaseUrl() {
   return (process.env.BACKEND_BASE_URL || DEFAULT_BACKEND_URL).replace(/\/$/, "");
