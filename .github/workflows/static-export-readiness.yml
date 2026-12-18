@@ -1,0 +1,65 @@
+name: Static Export Readiness
+
+on:
+  push:
+    branches: [feat/static-export]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  app-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - run: npm install --global pnpm@12.23.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm validate:navigation
+      - name: Existing server build (not a static export)
+        run: pnpm build
+      - run: pnpm build:offline
+
+  routing-poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests/fixtures/static-routing-poc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run build
+      - run: test -f out/index.html && test -f out/chi-tiet/index.html && test -f out/chi-tiet/index.txt
+      - run: npm test
+      - name: Upload isolated routing proof (not the application)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: minh-sam-bakery-routing-poc-${{ github.sha }}
+          path: |
+            tests/fixtures/static-routing-poc/out/
+            docs/static-export-routing-poc.md
+          if-no-files-found: error
+          retention-days: 7
