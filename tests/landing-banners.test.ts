@@ -113,21 +113,16 @@ test("managed banner images use generic captions without changing fallback edito
   assert.match(about, /FIG\. 01 \/ BỘ SƯU TẬP TRĂNG RẰM/);
 });
 
-test("maps every registry position and configures bounded cache freshness", () => {
+test("all active banner positions use runtime public reads without a shared stale response", () => {
   const home = readFileSync("src/app/(landing)/page.tsx", "utf8");
-  const categoryStorefront = readFileSync("src/landing/features/catalog/storefront-page.tsx", "utf8");
-  const positions = readFileSync("src/lib/banner/positions.ts", "utf8");
-  const about = readFileSync("src/app/(landing)/ve-minh-sam/page.tsx", "utf8");
-  const api = readFileSync("src/landing/features/banners/public-banners.server.ts", "utf8");
-  const cache = readFileSync("src/lib/banner/cache.ts", "utf8");
-  const collectionRoute = readFileSync("src/app/api/cms/banners/route.ts", "utf8");
-  const itemRoute = readFileSync("src/app/api/cms/banners/[id]/route.ts", "utf8");
-  assert.match(home, /home_hero/); assert.match(home, /home_gifting/);
-  assert.doesNotMatch(categoryStorefront, /products_hero|BannerMedia/);
-  assert.match(positions, /products_hero/); assert.match(positions, /không còn hiển thị/);
+  const catalog = readFileSync("src/landing/features/catalog/storefront-page.tsx", "utf8");
+  const about = readFileSync("src/app/(landing)/ve-minh-sam/about-runtime.tsx", "utf8");
+  const api = readFileSync("src/landing/features/banners/public-banners.client.ts", "utf8");
+  assert.match(home, /home_hero/);
+  assert.match(home, /home_gifting/);
+  assert.doesNotMatch(catalog, /products_hero|BannerMedia/);
   assert.match(about, /about_hero/);
-  assert.match(api, /\/api\/v1\/public\/banners/); assert.match(api, /landingBannerCacheTags/);
-  assert.match(cache, /LANDING_BANNERS_REVALIDATE_SECONDS = 60/);
-  assert.match(collectionRoute, /revalidateLandingBanners\(\)/);
-  assert.equal((itemRoute.match(/revalidateLandingBanners\(\)/g) ?? []).length, 2);
+  assert.match(api, /\/api\/v1\/public\/banners/);
+  assert.match(api, /cache: "no-store"/);
+  assert.match(api, /validate: isBannerResponseArray/);
 });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { SessionRefreshModal } from "@/cms/features/auth/components/session-refresh-modal/session-refresh-modal";
+import { CmsAuthRuntime } from "@/cms/features/auth/components/static-auth-runtime";
+import { CmsQueryProvider } from "@/cms/providers/query-provider";
 import { CmsPreferencesProvider } from "@/cms/context/cms-preferences";
 import { CmsConfirmProvider } from "@/cms/context/cms-confirm";
 import { getCmsThemeBootstrapScript } from "@/cms/theme/color-theme-presets";
@@ -21,7 +22,7 @@ export default function CmsLayout({ children }: { children: ReactNode }) {
           __html: getCmsThemeBootstrapScript(),
         }}
       />
-      <CmsPreferencesProvider><CmsConfirmProvider>{children}</CmsConfirmProvider><SessionRefreshModal /></CmsPreferencesProvider>
+      <CmsPreferencesProvider><CmsConfirmProvider><CmsQueryProvider><CmsAuthRuntime>{children}</CmsAuthRuntime></CmsQueryProvider></CmsConfirmProvider></CmsPreferencesProvider>
     </>
   );
 }

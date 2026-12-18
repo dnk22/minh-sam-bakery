@@ -20,8 +20,8 @@ export type BackendRequestOptions<T> = {
   fetchImpl?: typeof fetch;
 };
 
-export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): Promise<ApiResponse<T>> {
-  const url = options.browser
+export async function fetchApiResponse(options: Omit<BackendRequestOptions<unknown>, "validate">, asset = false): Promise<Response> {
+  const url = asset ? buildBrowserAssetUrl(options.baseUrl, options.path) : options.browser
     ? buildBrowserApiUrl(options.baseUrl, options.path, options.query)
     : buildBackendUrl(options.baseUrl, options.path, options.query);
   const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? 12_000);
@@ -33,6 +33,11 @@ export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): 
   try {
     const isMultipart = typeof FormData !== "undefined" && options.body instanceof FormData;
     const requestBody = options.body === undefined ? undefined : isMultipart ? options.body as FormData : JSON.stringify(options.body);
+    const headers = new Headers(options.headers);
+    if (!headers.has("Accept")) headers.set("Accept", "application/json");
+    if (options.body !== undefined && !isMultipart) headers.set("Content-Type", "application/json");
+    if (options.browser) headers.delete("Authorization");
+    if (options.accessToken) headers.set("Authorization", `Bearer ${options.accessToken}`);
     response = await (options.fetchImpl ?? fetch)(url, {
       method: options.method ?? "GET",
       body: requestBody,
@@ -40,12 +45,7 @@ export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): 
       ...(options.browser ? { credentials: options.browser.credentials, redirect: "error" as const } : {}),
       next: options.next,
       signal,
-      headers: {
-        Accept: "application/json",
-        ...(options.body === undefined || isMultipart ? {} : { "Content-Type": "application/json" }),
-        ...(options.accessToken ? { Authorization: `Bearer ${options.accessToken}` } : {}),
-        ...options.headers,
-      },
+      headers,
     });
   } catch {
     if (options.signal?.aborted) throw new BackendRequestError("aborted");
@@ -53,6 +53,11 @@ export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): 
     throw new BackendRequestError("network");
   }
 
+  return response;
+}
+
+export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): Promise<ApiResponse<T>> {
+  const response = await fetchApiResponse(options);
   let payload: unknown;
   try {
     payload = JSON.parse(await response.text());
@@ -127,4 +132,16 @@ export function isApiEnvelope(value: unknown): value is ApiResponse<unknown> {
     typeof (value as Record<string, unknown>).code === "number" &&
     typeof (value as Record<string, unknown>).message === "string" &&
     "data" in value;
+}
+
+/** Browser bearer is sent only to the verified API origin and this asset namespace. */
+export function buildBrowserAssetUrl(baseUrl: string, path: string) {
+  if (!path.startsWith("/uploads/") || path.length > 1024 || /[\\?#\u0000-\u0020]|%2f|%5c|%2e/i.test(path) ||
+      path.split("/").some(part => part === "." || part === "..")) {
+    throw new BackendRequestError("configuration");
+  }
+  const base = new URL(baseUrl || "https://same-origin.invalid");
+  const url = new URL(path, base);
+  if (url.origin !== base.origin || !url.pathname.startsWith("/uploads/")) throw new BackendRequestError("configuration");
+  return baseUrl ? url : url.pathname;
 }

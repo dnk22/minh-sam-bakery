@@ -103,10 +103,10 @@ test("public filter distinguishes network errors and invalid Backend envelopes",
 });
 
 test("new search route and header link exist without reintroducing legacy routes", () => {
-  assert.equal(existsSync("src/app/(landing)/tim-kiem/page.tsx"), true);
+  assert.equal(existsSync("src/app/(landing)/tim-kiem/search-runtime.tsx"), true);
   assert.equal(existsSync("src/app/(landing)/san-pham"), false);
   const header = readFileSync("src/landing/components/layout/landing-header.tsx", "utf8");
-  const route = readFileSync("src/app/(landing)/tim-kiem/page.tsx", "utf8");
+  const route = readFileSync("src/app/(landing)/tim-kiem/search-runtime.tsx", "utf8");
   assert.match(header, /aria-label="Tìm kiếm sản phẩm"/);
   assert.match(route, /getGlobalSearchResults/);
 });
@@ -127,7 +127,7 @@ test("search page keeps orchestration separate from filters, results and URL nav
   assert.match(navigation, /searchQueryToSearchParams/);
   assert.match(navigation, /updateSearchQuery/);
   assert.match(navigation, /scroll: false/);
-  assert.match(navigation, /router\.refresh\(\)/);
+  assert.match(navigation, /retry: \(\) => void|\bretry,/);
   assert.doesNotMatch(page, /router\.push|Dialog\.Root|<fieldset/);
   assert.match(panel, /radioPrefix/);
   assert.match(page, /radioPrefix="desktop"/);
@@ -151,7 +151,7 @@ test("search public API and response schema remain unchanged by the UI refactor"
   const base = "src/landing/features/search";
   const api = readFileSync(`${base}/api.ts`, "utf8");
   const repository = readFileSync(`${base}/repository.ts`, "utf8");
-  const route = readFileSync("src/app/(landing)/tim-kiem/page.tsx", "utf8");
+  const route = readFileSync("src/app/(landing)/tim-kiem/search-runtime.tsx", "utf8");
   assert.match(api, /\/api\/v1\/public\/filter/);
   assert.match(api, /method: "POST"/);
   assert.match(repository, /response\.products\.map\(adaptProduct\)/);

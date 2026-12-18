@@ -22,9 +22,9 @@ test("single proof validates raster types, size, signatures and safe URLs", asyn
 test("upload sends exactly one files part and returns the backend URL unchanged", async () => {
   const url = "/uploads/payments/qr/proof.png";
   const mock: typeof fetch = async (input, init) => {
-    assert.equal(input,"/api/public/payment-upload");
+    assert.equal(input,"/api/v1/public/upload/qr/pay");
     assert.equal(init?.method,"POST");
-    assert.equal(init?.headers,undefined);
+    assert.equal(new Headers(init?.headers).has("Content-Type"), false);
     assert.ok(init?.body instanceof FormData);
     const form = init.body;
     assert.deepEqual([...form.keys()],["files"]);
@@ -42,5 +42,5 @@ test("upload errors and invalid envelopes never yield a proof URL; retry works",
     await assert.rejects(uploadPaymentProof(file,signal,async()=>Response.json(body,{status})));
   }
   await assert.rejects(uploadPaymentProof(file,signal,async()=>{throw new TypeError("offline");}));
-  assert.equal(await uploadPaymentProof(file,signal,async()=>Response.json({code:201,data:[{url:"/uploads/a.png"}]},{status:201})),"/uploads/a.png");
+  assert.equal(await uploadPaymentProof(file,signal,async()=>Response.json({code:201,message:"OK",data:[{url:"/uploads/a.png"}]},{status:201})),"/uploads/a.png");
 });

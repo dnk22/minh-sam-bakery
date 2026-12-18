@@ -1,7 +1,5 @@
-import "server-only";
-
 import { resolveBackendAssetUrl } from "./asset-url";
-import { backendBaseUrl, backendRequest } from "./backend-client";
+import { browserAssetBase, publicApi } from "./browser-public";
 import { BackendRequestError, type BackendErrorKind } from "./errors";
 
 export class ApiClientError extends Error {
@@ -16,23 +14,26 @@ export class ApiClientError extends Error {
   }
 }
 
-export { backendBaseUrl };
-
 export function backendAssetUrl(path: string | null | undefined) {
-  return resolveBackendAssetUrl(path, backendBaseUrl());
+  return resolveBackendAssetUrl(path, browserAssetBase() ?? "");
 }
 
 export async function apiGet<T>(
   path: string,
   validate: (value: unknown) => value is T,
-  options: { revalidate?: number; tags?: string[] } = {},
+  signal?: AbortSignal,
 ) {
   try {
-    return await backendRequest({
+    const [pathname, search] = path.split("?", 2);
+    const params = new URLSearchParams(search);
+    const query = Object.fromEntries(Array.from(new Set(params.keys()), key => [key, params.getAll(key)]));
+    return await publicApi({
       method: "GET",
-      path,
+      path: pathname,
+      query,
       validate,
-      next: { revalidate: options.revalidate ?? 300, tags: options.tags },
+      cache: "no-store",
+      signal,
     });
   } catch (error) {
     if (!(error instanceof BackendRequestError)) throw error;

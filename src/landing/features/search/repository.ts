@@ -1,5 +1,3 @@
-import "server-only";
-
 import { adaptCategory, adaptProduct } from "@/landing/features/catalog/adapters";
 import type { CatalogCategory, CatalogPage } from "@/landing/features/catalog/types";
 import type { PublicFilterRequest } from "./query";
@@ -10,8 +8,8 @@ export type GlobalSearchResults = {
   matchedCategories: CatalogCategory[];
 };
 
-export async function getGlobalSearchResults(filters: PublicFilterRequest): Promise<GlobalSearchResults> {
-  const response = await fetchGlobalSearchResults(filters);
+export async function getGlobalSearchResults(filters: PublicFilterRequest, signal?: AbortSignal): Promise<GlobalSearchResults> {
+  const response = await fetchGlobalSearchResults(filters, signal);
   return {
     page: {
       search: response.search ?? null,

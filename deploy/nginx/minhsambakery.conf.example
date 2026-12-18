@@ -37,6 +37,11 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options SAMEORIGIN always;
+    add_header Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'" always;
+
+    # Unlike a SPA fallback, temporary redirects address fixed export shells only.
+    # Load legacy-content-routes.conf.example in http and enable this after staging acceptance:
+    # if ($bakery_legacy_target != "") { return 302 $bakery_legacy_target; }
 
     # No URI suffix on proxy_pass: preserve /api/v1/, the method and query.
     location ^~ /api/v1/ {
@@ -65,6 +70,36 @@ server {
         proxy_hide_header Cache-Control;
         proxy_hide_header Expires;
         # Nginx versions before add_header_inherit need explicit headers here.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # Backend must enforce image ACLs (including private order proofs); this
+    # location only proxies reads. Never publish the Backend's file directory.
+    location ^~ /uploads/ {
+        limit_except GET { deny all; }
+        proxy_pass http://bakery_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header Cookie "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        proxy_next_upstream off;
+        proxy_intercept_errors off;
+        proxy_cache off;
+        proxy_hide_header Set-Cookie;
+        proxy_hide_header Cache-Control;
+        proxy_hide_header Expires;
         add_header Strict-Transport-Security "max-age=31536000" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;

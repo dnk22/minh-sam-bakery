@@ -82,7 +82,7 @@ test("all Phase 7.2 layouts and compatibility states resolve from stored content
 
 test("SEO fallbacks use real post values and cache invalidation covers old and new slugs", () => {
   const article = adaptPublicPost(dto({ seoTitle: null, seoDescription: null, excerpt: "Tóm tắt thật" }));
-  assert.deepEqual(journalSeoValues(article), { title: "Chuyện bánh Việt | Minh Sâm Journal", description: "Tóm tắt thật", canonical: "/tin-tuc/chuyen-banh-viet" });
+  assert.deepEqual(journalSeoValues(article), { title: "Chuyện bánh Việt | Minh Sâm Journal", description: "Tóm tắt thật", canonical: "/tin-tuc/chi-tiet/?slug=chuyen-banh-viet" });
   assert.deepEqual(journalMutationTags("slug-cu", "slug-moi"), ["journal-posts", "journal-post-slug-cu", "journal-related-slug-cu", "journal-post-slug-moi", "journal-related-slug-moi"]);
   assert.deepEqual(journalMutationTags("same", "same"), ["journal-posts", "journal-post-same", "journal-related-same"]);
 });

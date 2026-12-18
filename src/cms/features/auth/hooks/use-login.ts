@@ -45,7 +45,6 @@ export function useLogin(redirectTo: string) {
       await withPageLoading(() => authApi.login(credentials));
       try { persistRememberedEmail(window.localStorage, credentials.email, rememberEmail); } catch { /* Login must succeed even if localStorage cannot be accessed. */ }
       router.replace(redirectTo);
-      router.refresh();
     } catch (error) {
       if (error instanceof AuthClientError) {
         if (error.fields?.email) form.setError("email", { type: "server", message: error.fields.email }, { shouldFocus: true });

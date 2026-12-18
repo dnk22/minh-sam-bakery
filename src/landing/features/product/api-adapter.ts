@@ -1,5 +1,3 @@
-import "server-only";
-
 import { backendAssetUrl } from "@/lib/api/client";
 import type { ProductResponseDto } from "@/lib/api/types";
 import {

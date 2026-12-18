@@ -1,9 +1,8 @@
 import { MOCK_PAYMENT_IMAGE_URL } from "@/lib/contracts/order/order.schema";
 import { ImageIcon } from "lucide-react";
-import Image from "next/image";
 
 import { CmsBadge } from "@/cms/components/ui/badge/badge";
-import { cmsAssetUrl } from "@/cms/lib/api/asset-url";
+import { CmsAssetImage } from "@/cms/components/image/cms-asset-image";
 
 import { getOrderPaymentLabel, getOrderStatusPresentation } from "../../constants";
 import { formatCalendarDate, formatOrderDateTime, formatVnd } from "../../lib/order-format";
@@ -11,7 +10,7 @@ import type { Order } from "../../types";
 import styles from "./order-detail.module.css";
 
 function safeOrderAsset(value: string | null | undefined) {
-  return value?.startsWith("/uploads/") ? cmsAssetUrl(value) : null;
+  return value?.startsWith("/uploads/") ? value : null;
 }
 
 export function OrderDetail({ order }: { order: Order }) {
@@ -54,7 +53,7 @@ export function OrderDetail({ order }: { order: Order }) {
         <DetailEntry label="Phương thức" value={getOrderPaymentLabel(order.paymentMethod)} />
         <DetailEntry label="Tổng tiền" value={<strong>{formatVnd(order.totalAmount)}</strong>} />
       </dl>
-      {order.paymentImageUrl === MOCK_PAYMENT_IMAGE_URL ? <p className={styles.assetNotice}>Minh chứng giả lập — chưa xác minh thanh toán.</p> : paymentImage ? <div className={styles.paymentProof}><span>Ảnh thanh toán</span><Image alt="Ảnh thanh toán của đơn hàng" height={180} src={paymentImage} unoptimized width={320} /></div>
+      {order.paymentImageUrl === MOCK_PAYMENT_IMAGE_URL ? <p className={styles.assetNotice}>Minh chứng giả lập — chưa xác minh thanh toán.</p> : paymentImage ? <div className={styles.paymentProof}><span>Ảnh thanh toán</span><CmsAssetImage alt="Ảnh thanh toán của đơn hàng" height={180} src={paymentImage} unoptimized width={320} /></div>
         : order.paymentImageUrl ? <p className={styles.assetNotice}>Ảnh thanh toán dùng URL chưa được xác thực nên không được tải tự động.</p> : null}
     </section>
 
@@ -64,7 +63,7 @@ export function OrderDetail({ order }: { order: Order }) {
         {order.items.map((product) => {
           const image = safeOrderAsset(product.imageUrl);
           return <li key={product.id}>
-            {image ? <Image alt="" height={56} src={image} unoptimized width={56} /> : <span className={styles.placeholder}><ImageIcon aria-hidden="true" /></span>}
+            {image ? <CmsAssetImage alt="" height={56} src={image} unoptimized width={56} /> : <span className={styles.placeholder}><ImageIcon aria-hidden="true" /></span>}
             <div><strong>{product.productName}</strong><code>{product.variantSku}</code><span>{[product.size, product.style].filter(Boolean).join(" • ")} × {product.quantity}</span><span>{formatVnd(product.unitPrice)} / đơn vị</span></div>
             <b>{formatVnd(product.lineTotal)}</b>
           </li>;

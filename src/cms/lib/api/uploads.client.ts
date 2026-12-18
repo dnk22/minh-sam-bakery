@@ -1,17 +1,18 @@
-import { cmsApiClient } from "./client";
+import { cmsBrowserApi } from "./static-runtime";
+import { isAllowedCmsUploadFolder, isUploadResult, validateImageUploadBatch, validateSingleImageUpload } from "./upload-validation";
 
 export async function uploadCmsImage(file: File, folder: string, signal?: AbortSignal) {
-  const formData = new FormData();
-  formData.append("files", file);
-  const result = await cmsApiClient.post<Array<{ url: string }>>(`/uploads/images?folder=${encodeURIComponent(folder)}`, formData, { signal, timeoutMs: 30_000 });
-  if (!result[0]?.url) throw new Error("Upload không trả về URL ảnh.");
-  return result[0].url;
+  return (await uploadCmsImages([file], folder, signal))[0];
 }
 
 export async function uploadCmsImages(files: File[], folder: string, signal?: AbortSignal) {
-  const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
-  const result = await cmsApiClient.post<Array<{ url: string }>>(`/uploads/images?folder=${encodeURIComponent(folder)}`, formData, { signal, timeoutMs: 60_000 });
-  if (result.length !== files.length || result.some((item) => !item.url)) throw new Error("Upload không trả về đủ URL ảnh.");
-  return result.map((item) => item.url);
+  if (!isAllowedCmsUploadFolder(folder)) throw new Error("Thư mục upload không hợp lệ.");
+  const validation = folder === "products" ? validateImageUploadBatch(files) : validateSingleImageUpload(files);
+  if (validation) throw new Error(validation);
+  const body = new FormData();
+  files.forEach(file => body.append("files", file, file.name));
+  const result = await cmsBrowserApi.authenticated({ path: "/api/v1/uploads/images", query: { folder }, method: "POST",
+    body, signal, cache: "no-store", timeoutMs: 60_000, validate: isUploadResult });
+  if (result.data.length !== files.length) throw new Error("Upload không trả về đủ URL ảnh.");
+  return result.data.map(item => item.url);
 }

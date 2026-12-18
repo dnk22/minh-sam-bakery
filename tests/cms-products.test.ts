@@ -147,7 +147,7 @@ test("validates multi-image upload MIME, count and combined 10 MB limit", () => 
 });
 
 test("normalizes only backend-root-relative CMS assets through the authenticated proxy", () => {
-  assert.equal(cmsAssetUrl("/uploads/products/cake.jpg"), "/api/cms/assets?path=%2Fuploads%2Fproducts%2Fcake.jpg");
+  assert.equal(cmsAssetUrl("/uploads/products/cake.jpg"), null);
   assert.equal(cmsAssetUrl("https://cdn.example.com/cake.jpg"), "https://cdn.example.com/cake.jpg");
   assert.equal(cmsAssetUrl("blob:https://cms.example/id"), "blob:https://cms.example/id");
   assert.equal(cmsAssetUrl("/images/logo.webp"), "/images/logo.webp");

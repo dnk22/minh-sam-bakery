@@ -1,8 +1,7 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
-import { serializeDashboardQuery } from "../lib/dashboard-query";
-import type { DashboardReport } from "../lib/dashboard-schema";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
+import { isDashboardReport } from "../lib/dashboard-schema";
 import type { DashboardParams } from "../types";
 
-export function getDashboard(params: DashboardParams, signal?: AbortSignal) {
-  return cmsApiClient.get<DashboardReport>(`/reports/dashboard?${serializeDashboardQuery(params)}`, { signal });
+export async function getDashboard(params: DashboardParams, signal?: AbortSignal) {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/reports/dashboard", query: params, cache: "no-store", signal, validate: isDashboardReport })).data;
 }

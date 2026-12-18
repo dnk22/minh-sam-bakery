@@ -1,9 +1,9 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
-import { buildNotificationListQuery, notificationStatePath } from "../lib/notification-data";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
+import { isBulkReadResult, isCmsNotification, isNotificationList, isUnreadCount } from "../lib/notification-data";
 import type { BulkReadInput, BulkReadResult, CmsNotification, NotificationList, NotificationListParams, UnreadCount } from "../types";
-export const getNotifications = (params: NotificationListParams, signal?: AbortSignal) => cmsApiClient.get<NotificationList>(`/notifications?${buildNotificationListQuery(params)}`, { signal });
-export const getUnreadCount = (signal?: AbortSignal) => cmsApiClient.get<UnreadCount>("/notifications/unread-count", { signal });
-export const getNotification = (id: string, signal?: AbortSignal) => cmsApiClient.get<CmsNotification>(`/notifications/${encodeURIComponent(id)}`, { signal });
-export const markNotificationRead = (id: string) => cmsApiClient.patch<CmsNotification>(notificationStatePath(id, "read"));
-export const markNotificationUnread = (id: string) => cmsApiClient.patch<CmsNotification>(notificationStatePath(id, "unread"));
-export const bulkMarkNotificationsRead = (input: BulkReadInput) => cmsApiClient.post<BulkReadResult>("/notifications/bulk-read", input);
+export async function getNotifications(params: NotificationListParams, signal?: AbortSignal): Promise<NotificationList> { return (await cmsBrowserApi.authenticated({ path: "/api/v1/notifications", query: params, cache: "no-store", signal, validate: isNotificationList })).data; }
+export async function getUnreadCount(signal?: AbortSignal): Promise<UnreadCount> { return (await cmsBrowserApi.authenticated({ path: "/api/v1/notifications/unread-count", cache: "no-store", signal, validate: isUnreadCount })).data; }
+export async function getNotification(id: string, signal?: AbortSignal): Promise<CmsNotification> { return (await cmsBrowserApi.authenticated({ path: `/api/v1/notifications/${encodeURIComponent(id)}`, cache: "no-store", signal, validate: isCmsNotification })).data; }
+export async function markNotificationRead(id: string): Promise<CmsNotification> { return (await cmsBrowserApi.authenticated({ path: `/api/v1/notifications/${encodeURIComponent(id)}/read`, method: "PATCH", cache: "no-store", validate: isCmsNotification })).data; }
+export async function markNotificationUnread(id: string): Promise<CmsNotification> { return (await cmsBrowserApi.authenticated({ path: `/api/v1/notifications/${encodeURIComponent(id)}/unread`, method: "PATCH", cache: "no-store", validate: isCmsNotification })).data; }
+export async function bulkMarkNotificationsRead(input: BulkReadInput): Promise<BulkReadResult> { return (await cmsBrowserApi.authenticated({ path: "/api/v1/notifications/bulk-read", method: "POST", body: input, cache: "no-store", validate: isBulkReadResult })).data; }

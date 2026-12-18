@@ -17,13 +17,13 @@ test("public products require a priced Backend DTO, including gift products", ()
   assert.equal(isProduct(product), true);
   assert.equal(isProduct({ ...product, price: undefined }), false);
   assert.equal(isProduct({ ...product, price: null }), false);
-  assert.equal(routes.product(product.categorySlug, product.slug), "/danh-muc/qua-tang/hop-qua-cao-cap");
+  assert.equal(routes.product(product.categorySlug, product.slug), "/danh-muc/san-pham/?category=qua-tang&slug=hop-qua-cao-cap");
 });
 
 test("all public product routes use priced API detail without editorial fallback", () => {
-  const route = readFileSync("src/app/(landing)/danh-muc/[categorySlug]/[productSlug]/page.tsx", "utf8");
+  const route = readFileSync("src/app/(landing)/danh-muc/san-pham/page.tsx", "utf8");
   const detailAdapter = readFileSync("src/landing/features/product/api-adapter.ts", "utf8");
-  assert.match(route, /return <FixedPriceProductPage product=\{product\} \/>/);
+  assert.match(route, /<FixedPriceProductPage product=\{product\} \/>/);
   assert.doesNotMatch(route, /findEditorialQuotation|QuotationProductPage|isQuotationProductDetail/);
   assert.match(detailAdapter, /checkoutAvailable: catalog\.pricing\.available/);
   assert.doesNotMatch(detailAdapter, /Liên hệ tư vấn|pricing\.mode/);

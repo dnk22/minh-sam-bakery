@@ -1,4 +1,4 @@
-import { BackendRequestError } from "../../../../lib/api/errors.ts";
+import { backendErrorStatus, BackendRequestError } from "../../../../lib/api/errors.ts";
 import type { CmsAuthErrorKind } from "@/cms/features/auth/types";
 
 export type AuthOperation = "login" | "refresh" | "logout" | "me";
@@ -39,6 +39,6 @@ export function toCmsAuthBackendError(error: unknown, operation: AuthOperation) 
   if (error.kind === "invalid_json" || error.kind === "invalid_envelope" || error.kind === "invalid_data") {
     return new CmsAuthBackendError("invalid_response", 502);
   }
-  const status = error.code && error.code >= 400 && error.code <= 599 ? error.code : error.status ?? 502;
+  const status = backendErrorStatus(error) ?? 502;
   return new CmsAuthBackendError(mapBackendError(status, error.backendMessage ?? "", operation), status, error.retryAfter);
 }

@@ -54,7 +54,7 @@ test("login continues using the existing credentials contract and safe redirect"
   assert.match(hook, /persistRememberedEmail\(window.localStorage, credentials.email, rememberEmail\)/);
   assert.match(hook, /router.replace\(redirectTo\)/);
   assert.match(hook, /zodResolver\(loginSchema\)/);
-  assert.match(page, /sanitizeCmsRedirect\(params.redirect\)/);
-  assert.match(page, /resolveCmsSession\(\)/);
-  assert.match(page, /cms\/session-refresh/);
+  assert.match(page, /sanitizeCmsRedirect\(query.get\("redirect"\)\)/);
+  assert.match(page, /useStaticCmsSession\(\)/);
+  assert.doesNotMatch(hook, /router\.refresh/);
 });

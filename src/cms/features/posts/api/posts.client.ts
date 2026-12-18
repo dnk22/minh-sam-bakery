@@ -1,15 +1,22 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
-import { postDeleteRequest, postPublishRequest } from "../lib/post-data";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
+import { isDeletedPost, isPost, isPostList } from "../lib/post-data";
 import type { Post, PostCreateInput, PostList, PostListParams, PostPatchInput } from "../types";
 
-export function getPosts(params: PostListParams, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
-  if (params.search) query.set("search", params.search); if (params.status) query.set("status", params.status);
-  if (params.showOnLanding !== undefined) query.set("showOnLanding", String(params.showOnLanding));
-  return cmsApiClient.get<PostList>(`/posts?${query}`, { signal });
+export async function getPosts(params: PostListParams, signal?: AbortSignal): Promise<PostList> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/posts", query: params, cache: "no-store", signal, validate: isPostList })).data;
 }
-export const getPost = (id: string, signal?: AbortSignal) => cmsApiClient.get<Post>(`/posts/${encodeURIComponent(id)}`, { signal });
-export const createPost = (input: PostCreateInput) => cmsApiClient.post<Post>("/posts", input);
-export const updatePost = (id: string, input: PostPatchInput) => cmsApiClient.patch<Post>(`/posts/${encodeURIComponent(id)}`, input);
-export const publishPost = (id: string) => { const request = postPublishRequest(id); return cmsApiClient.patch<Post>(request.path, request.body); };
-export const deletePost = (id: string) => { const request = postDeleteRequest(id); return cmsApiClient.delete<{ id: string }>(request.path); };
+export async function getPost(id: string, signal?: AbortSignal): Promise<Post> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/posts/${encodeURIComponent(id)}`, cache: "no-store", signal, validate: isPost })).data;
+}
+export async function createPost(input: PostCreateInput): Promise<Post> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/posts", method: "POST", body: input, cache: "no-store", validate: isPost })).data;
+}
+export async function updatePost(id: string, input: PostPatchInput): Promise<Post> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/posts/${encodeURIComponent(id)}`, method: "PATCH", body: input, cache: "no-store", validate: isPost })).data;
+}
+export async function publishPost(id: string): Promise<Post> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/posts/${encodeURIComponent(id)}/publish`, method: "PATCH", cache: "no-store", validate: isPost })).data;
+}
+export async function deletePost(id: string): Promise<{ id: string }> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/posts/${encodeURIComponent(id)}`, method: "DELETE", cache: "no-store", validate: isDeletedPost })).data;
+}

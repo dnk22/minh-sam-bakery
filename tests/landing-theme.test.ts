@@ -230,12 +230,12 @@ test("schema rejects CSS injection and SSR markup contains custom variables imme
 });
 
 test("Landing integration scopes SSR variables and portals without touching CMS", () => {
-  const layout = readFileSync("src/app/(landing)/layout.tsx", "utf8");
+  const layout = readFileSync("src/landing/components/runtime/landing-shell.tsx", "utf8");
   const root = readFileSync("src/landing/features/theme/landing-theme.tsx", "utf8");
   const provider = readFileSync("src/landing/features/theme/landing-portal-provider.tsx", "utf8");
   const cmsLayout = readFileSync("src/app/(cms)/cms/layout.tsx", "utf8");
-  assert.match(layout, /getActiveLandingTheme\(\)/);
-  assert.match(layout, /<LandingThemeRoot theme=\{landingTheme\.theme\}>/);
+  assert.match(layout, /resolveLandingThemeData/);
+  assert.match(layout, /<LandingThemeRoot theme=\{active.data \?\? classic\}>/);
   assert.match(root, /data-landing-theme-root/);
   assert.match(root, /className="[^"]*\bfont-body-md\b/);
   assert.match(root, /style=\{theme\.cssVariables/);
@@ -258,18 +258,12 @@ test("all Landing Radix dialogs mount inside the shared themed portal root", () 
   }
 });
 
-test("Next cache uses one tagged server cache with bounded stale behavior", () => {
-  const cache = readFileSync("src/landing/features/theme/theme-cache.ts", "utf8");
-  const server = readFileSync("src/landing/features/theme/public-theme.server.ts", "utf8");
-  assert.match(cache, /LANDING_ACTIVE_THEME_CACHE_TAG = "landing-active-theme"/);
-  assert.match(cache, /LANDING_ACTIVE_THEME_REVALIDATE_SECONDS = 60/);
-  assert.match(server, /"use cache"/);
-  assert.match(server, /cacheLife\(/);
-  assert.match(server, /cacheTag\(LANDING_ACTIVE_THEME_CACHE_TAG\)/);
-  const cachedBody = server.split("async function getCachedActiveLandingTheme()")[1]?.split("export async function getActiveLandingTheme()")[0] ?? "";
-  assert.match(cachedBody, /loadLandingThemeCacheRecord\(/);
-  assert.match(cachedBody, /cacheLife\(\{ stale: 1, revalidate: 1, expire: 5 \}\)/);
-  assert.doesNotMatch(cachedBody, /return resolveLandingThemeFailure\(/);
-  assert.match(cache, /revalidateTag\(LANDING_ACTIVE_THEME_CACHE_TAG, \{ expire: 0 \}\)/);
-  assert.doesNotMatch(server, /no-store|connection\(/);
+test("active theme runtime refresh keeps Classic outside the fetched cache", () => {
+  const source = readFileSync("src/landing/components/runtime/landing-shell.tsx", "utf8");
+  assert.match(source, /path: "\/api\/v1\/public\/theme"/);
+  assert.match(source, /cache: "no-store"/);
+  assert.match(source, /refetchInterval: 60_000/);
+  assert.match(source, /invalidateQueries/);
+  assert.match(source, /active.data \?\? classic/);
+  assert.doesNotMatch(source, /use cache|connection\(/);
 });

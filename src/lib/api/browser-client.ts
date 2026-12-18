@@ -1,8 +1,8 @@
 import { resolveBackendOrigin } from "./backend-origin.ts";
-import { BackendRequestError } from "./errors.ts";
-import { requestApiEnvelope, type BackendRequestOptions } from "./transport.ts";
+import { backendErrorStatus, BackendRequestError } from "./errors.ts";
+import { fetchApiResponse, requestApiEnvelope, type BackendRequestOptions } from "./transport.ts";
 
-type Request<T> = Omit<BackendRequestOptions<T>, "baseUrl" | "browser" | "next" | "fetchImpl" | "accessToken">;
+export type BrowserApiRequest<T> = Omit<BackendRequestOptions<T>, "baseUrl" | "browser" | "next" | "fetchImpl" | "accessToken">;
 type AccessSession = { accessToken: string };
 type SessionRecovery = () => Promise<AccessSession | null>;
 
@@ -18,6 +18,7 @@ export function browserApiBase(override = process.env.NEXT_PUBLIC_BACKEND_BASE_U
  */
 export function createBrowserApi(options: {
   recoverSession: SessionRecovery;
+  onSessionRecovered?: () => void;
   baseUrl?: string;
   fetchImpl?: typeof fetch;
 }) {
@@ -38,6 +39,7 @@ export function createBrowserApi(options: {
     const pending = Promise.resolve().then(options.recoverSession).then((result) => {
       if (epoch !== expected) return null;
       session = result;
+      if (result) options.onSessionRecovered?.();
       return result;
     }).finally(() => {
       if (recovery === pending) recovery = undefined;
@@ -46,7 +48,7 @@ export function createBrowserApi(options: {
     return pending;
   }
 
-  function send<T>(request: Request<T>, credentials: RequestCredentials, accessToken?: string) {
+  function send<T>(request: BrowserApiRequest<T>, credentials: RequestCredentials, accessToken?: string) {
     return requestApiEnvelope({
       ...request,
       baseUrl,
@@ -56,34 +58,50 @@ export function createBrowserApi(options: {
     });
   }
 
-  async function authenticated<T>(request: Request<T>) {
+  async function forSession<T>(operation: (token: string) => Promise<T>, read: boolean, signal?: AbortSignal) {
     const expected = epoch;
     const current = session;
     // Do not issue a protected operation before the application restores a session.
     if (!current) throw new BackendRequestError("http", { status: 401 });
     async function sendForSession(accessToken: string) {
-      const response = await send(request, "include", accessToken);
+      const response = await operation(accessToken);
       if (expected !== epoch) throw new BackendRequestError("aborted");
       return response;
     }
     try {
       return await sendForSession(current.accessToken);
     } catch (error) {
-      if (!(error instanceof BackendRequestError) || error.status !== 401 ||
-          (request.method ?? "GET") !== "GET" || expected !== epoch) throw error;
-      if (request.signal?.aborted) throw new BackendRequestError("aborted");
+      if (expected !== epoch) throw new BackendRequestError("aborted");
+      if (!(error instanceof BackendRequestError) || backendErrorStatus(error) !== 401 ||
+          !read) throw error;
+      if (signal?.aborted) throw new BackendRequestError("aborted");
       // Late 401s may belong to a token already refreshed by another request.
       const updated = session && session.accessToken !== current.accessToken ? session : await recover();
       if (!updated || epoch !== expected) throw error;
-      if (request.signal?.aborted) throw new BackendRequestError("aborted");
+      if (signal?.aborted) throw new BackendRequestError("aborted");
       return sendForSession(updated.accessToken);
     }
   }
 
   return {
-    publicRequest: <T>(request: Request<T>) => send(request, "omit"),
-    sessionRequest: <T>(request: Request<T>) => send({ ...request, cache: "no-store" }, "include"),
-    authenticated,
+    publicRequest: <T>(request: BrowserApiRequest<T>) => send(request, "omit"),
+    sessionRequest: <T>(request: BrowserApiRequest<T>) => send({ ...request, cache: "no-store" }, "include"),
+    identifySession: <T>(request: BrowserApiRequest<T>, accessToken: string) => send(request, "omit", accessToken),
+    authenticated: <T>(request: BrowserApiRequest<T>) =>
+      forSession(token => send(request, "omit", token), (request.method ?? "GET") === "GET", request.signal),
+    authenticatedAsset: (path: string, signal?: AbortSignal) =>
+      forSession(async accessToken => {
+        const response = await fetchApiResponse({ path, baseUrl, accessToken, signal,
+          cache: "no-store", timeoutMs: 30_000, fetchImpl: options.fetchImpl,
+          browser: { credentials: "omit" }, headers: { Accept: "image/*" },
+        }, true);
+        if (!response.ok) throw new BackendRequestError("http", { status: response.status });
+        const mime = (response.headers.get("Content-Type") ?? "").split(";")[0].toLowerCase();
+        if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(mime)) {
+          throw new BackendRequestError("invalid_data");
+        }
+        return response.blob();
+      }, true, signal),
     recover,
     setSession,
     clearSession: () => setSession(null),

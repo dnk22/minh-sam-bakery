@@ -1,17 +1,43 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
 
-import { serializeOrderListParams } from "../lib/order-data";
+import { isOrder, isOrderList } from "../lib/order-data";
+import { ORDER_VIEW_CONFIG } from "../lib/order-views";
 import type { Order, OrderList, OrderListParams, OrderView, UpdateOrderStatusInput } from "../types";
 
-export function getOrders(view: OrderView, params: OrderListParams, signal?: AbortSignal) {
-  const query = serializeOrderListParams(params);
-  const path = view === "history" ? "/orders/history" : "/orders";
-  if (view !== "history") query.set("view", view);
-  return cmsApiClient.get<OrderList>(`${path}?${query}`, { signal });
+export async function getOrders(
+  view: OrderView, params: OrderListParams, signal?: AbortSignal,
+): Promise<OrderList> {
+  const config = ORDER_VIEW_CONFIG[view];
+  return (await cmsBrowserApi.authenticated({
+    path: config.endpoint === "history" ? "/api/v1/orders/history" : "/api/v1/orders",
+    query: {
+      page: params.page,
+      limit: params.limit,
+      createdFrom: params.createdFrom,
+      createdTo: params.createdTo,
+      search: params.search,
+      status: [...config.statuses],
+      deliveryDate: params.deliveryDate,
+      deliveryTime: params.deliveryTime,
+    },
+    cache: "no-store",
+    signal,
+    validate: isOrderList,
+  })).data;
 }
 
-export const getOrder = (id: string, signal?: AbortSignal) =>
-  cmsApiClient.get<Order>(`/orders/${encodeURIComponent(id)}`, { signal });
+export async function getOrder(id: string, signal?: AbortSignal): Promise<Order> {
+  return (await cmsBrowserApi.authenticated({
+    path: `/api/v1/orders/${encodeURIComponent(id)}`,
+    cache: "no-store", signal, validate: isOrder,
+  })).data;
+}
 
-export const updateOrderStatus = (id: string, input: UpdateOrderStatusInput) =>
-  cmsApiClient.put<Order>(`/orders/${encodeURIComponent(id)}/update`, input);
+export async function updateOrderStatus(
+  id: string, input: UpdateOrderStatusInput, signal?: AbortSignal,
+): Promise<Order> {
+  return (await cmsBrowserApi.authenticated({
+    path: `/api/v1/orders/${encodeURIComponent(id)}/update`,
+    method: "PUT", body: input, cache: "no-store", signal, validate: isOrder,
+  })).data;
+}

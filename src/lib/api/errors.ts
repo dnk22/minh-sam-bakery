@@ -28,3 +28,9 @@ export class BackendRequestError extends Error {
     this.retryAfter = options.retryAfter;
   }
 }
+
+export function backendErrorStatus(error: BackendRequestError) {
+  if (error.status && error.status >= 400 && error.status <= 599) return error.status;
+  if (error.kind === "application" && error.code && error.code >= 400 && error.code <= 599) return error.code;
+  return error.status;
+}

@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { chromium } from "playwright-core";
+import chromiumBin from "@sparticuz/chromium";
+import { staticServer } from "../../../scripts/serve-static.mjs";
+import { ids, mockBackend } from "../full-static-backend.mjs";
+
+const mock = mockBackend();
+const server = await staticServer(process.env.STATIC_DIR ?? "../../../out", mock.handle);
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH ?? await chromiumBin.executablePath(),
+  args: process.env.CHROMIUM_PATH ? ["--no-sandbox", "--disable-dev-shm-usage"] : chromiumBin.args.filter(arg => arg !== "--disable-web-security"),
+  headless: true,
+});
+let checks = 0;
+const report = label => { checks++; console.log(`PASS: ${label}`); };
+const detail = (route, values) => route + "?" + new URLSearchParams(values);
+const category = detail("/danh-muc/chi-tiet/", { slug: ids.category });
+const product = detail("/danh-muc/san-pham/", { category: ids.category, slug: ids.product });
+const article = detail("/tin-tuc/chi-tiet/", { slug: ids.article });
+const preview = detail("/theme-preview/", { id: ids.theme });
+try {
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport });
+    await context.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+    const page = await context.newPage();
+    page.setDefaultTimeout(9_000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const open = async path => assert.equal((await page.goto(base + path)).status(), 200);
+    const heading = name => page.getByRole("heading", { name }).first().waitFor();
+    await open("/");
+    await page.locator("[data-landing-theme-root]").waitFor();
+    await open(category);
+    await heading(/Danh mục Runtime Fixture/);
+    await page.evaluate(() => { window.name = ""; window.staticNavigationSentinel = 42; });
+    await page.locator(`a[href="${product}"]`).first().click();
+    await heading("Bánh Vani Runtime Fixture");
+    assert.equal(await page.evaluate(() => window.staticNavigationSentinel), 42, "client navigation replaced the document");
+    await page.goBack(); await heading(/Danh mục Runtime Fixture/);
+    await page.goForward(); await heading("Bánh Vani Runtime Fixture");
+    await page.reload(); await heading("Bánh Vani Runtime Fixture");
+    await page.locator('img[alt="Ảnh bánh"]').first().waitFor();
+    await open(article); await heading("Nhật ký Runtime Fixture");
+    await page.reload(); await heading("Nhật ký Runtime Fixture");
+    await open("/tim-kiem/?q=vani");
+    try { await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor(); }
+    catch (error) { console.error(await page.locator("main").innerText(), mock.seen.slice(-6), errors); throw error; }
+    report(`Landing runtime identifiers, navigation, image and search ${viewport.width}px`);
+    await open(detail("/tin-tuc/chi-tiet/", { slug: "missing" })); await heading("Không tìm thấy nội dung");
+    mock.failPublic(true);
+    await open(article); await heading("Chưa thể mở bài viết");
+    mock.failPublic(false); await page.getByRole("button", { name: "Thử lại" }).click(); await heading("Nhật ký Runtime Fixture");
+    report(`Missing vs outage and retry ${viewport.width}px`);
+    if (viewport.width > 1000) {
+      await open(product);
+      await page.getByRole("button", { name: "ĐẶT HÀNG", exact: true }).first().click();
+      await page.waitForURL(/\/thanh-toan(?:\/|$)/);
+      await page.locator('[data-checkout-field="fullName"]').fill("Người đặt thử");
+      await page.locator('[data-checkout-field="phone"]').fill("0901234567");
+      await page.locator('[data-checkout-field="receiveDate"]').fill("2030-01-02");
+      await page.getByRole("button", { name: "Đặt hàng", exact: true }).click();
+      await heading("Đơn đặt bánh đã được ghi nhận");
+      await page.getByText("fixture-order-only", { exact: true }).waitFor();
+      assert.equal(mock.seen.filter(item => item.path === "/api/v1/public/orders/create").length, 1);
+      report("Synthetic pickup order and receipt through browser; exactly one write");
+    }
+    const unauth = await context.request.get(base + "/cms/products/");
+    const html = await unauth.text();
+    assert.match(html, /Đang xác minh phiên đăng nhập/);
+    assert.doesNotMatch(html, /Tài khoản kiểm thử|Bánh Vani Runtime Fixture/);
+    await open(preview); await heading("Không tìm thấy nội dung");
+    await open("/cms/products/");
+    try { await page.waitForURL(/\/cms\/login(?:\/|\?)/); }
+    catch (error) { console.error(await page.locator("main").innerText(), mock.seen.slice(-6), errors); throw error; }
+    await page.locator('input[name="email"]').fill("bakery-fixture-person@example.test");
+    await page.locator('input[name="password"]').fill("fixture-only-password");
+    await page.getByRole("button", { name: /^Đăng nhập/ }).click();
+    await page.waitForURL(/\/cms\/products\//);
+    await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    assert.ok((await context.cookies()).some(cookie => cookie.name === "fixture_session" && cookie.httpOnly && cookie.secure));
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ cookie: document.cookie, local: { ...localStorage }, session: { ...sessionStorage } })), /bakery-fixture-access|fixture_session/);
+    mock.expireBearer();
+    await page.reload();
+    await page.getByText("Bánh Vani Runtime Fixture", { exact: true }).first().waitFor();
+    await open(preview);
+    await page.getByText("Preview: Theme Runtime Fixture").waitFor();
+    await open("/cms/products/");
+    await page.getByRole("button", { name: "Mở menu tài khoản" }).waitFor();
+    const second = await context.newPage();
+    await second.goto(base + preview);
+    await second.getByText("Preview: Theme Runtime Fixture").waitFor();
+    await page.getByRole("button", { name: "Mở menu tài khoản" }).click();
+    await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+    await page.waitForURL(/notice=logout(?:$|&)/);
+    await second.getByRole("heading", { name: "Không tìm thấy nội dung" }).waitFor();
+    assert.ok(!(await context.cookies()).some(cookie => cookie.name === "fixture_session"));
+    assert.deepEqual(errors, []);
+    report(`Logout revocation and cross-tab protected preview cleared ${viewport.width}px`);
+    report(`Anonymous gate, cookie login, reload recovery and protected preview ${viewport.width}px`);
+    await context.close();
+  }
+  const missing = await fetch(base + "/_next/static/missing.js");
+  assert.equal(missing.status, 404);
+  assert.doesNotMatch(missing.headers.get("content-type") ?? "", /html/);
+  assert.equal((await fetch(base + "/missing-page/")).status, 404);
+  assert.ok(mock.seen.some(entry => entry.path === "/api/v1/auth/refresh"));
+  assert.ok(!mock.seen.some(entry => entry.path.startsWith("/api/cms")));
+  report("Real static asset and page 404; no BFF requests");
+  console.log(`Full app smoke: ${checks} groups.`);
+} finally {
+  await browser.close();
+  server.close();
+}

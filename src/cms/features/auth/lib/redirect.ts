@@ -5,7 +5,10 @@ export function sanitizeCmsRedirect(value: string | string[] | null | undefined)
   const candidate = Array.isArray(value) ? value[0] : value;
   if (!candidate || candidate.length > 2048 || /[\\\u0000-\u001f\u007f]/.test(candidate)) return DEFAULT_CMS_REDIRECT;
 
-  let decoded = candidate;
+  const boundary = candidate.search(/[?#]/);
+  const path = boundary < 0 ? candidate : candidate.slice(0, boundary);
+  const suffix = boundary < 0 ? "" : candidate.slice(boundary);
+  let decoded = path;
   try {
     for (let index = 0; index < 2; index += 1) {
       const next = decodeURIComponent(decoded);
@@ -15,6 +18,7 @@ export function sanitizeCmsRedirect(value: string | string[] | null | undefined)
   } catch {
     return DEFAULT_CMS_REDIRECT;
   }
+  if (/[\\\u0000-\u001f\u007f?#]/.test(decoded)) return DEFAULT_CMS_REDIRECT;
   if (!decoded.startsWith("/cms") || decoded.startsWith("//")) return DEFAULT_CMS_REDIRECT;
 
   let url: URL;
@@ -25,8 +29,8 @@ export function sanitizeCmsRedirect(value: string | string[] | null | undefined)
   }
   if (url.origin !== "https://minhsam.invalid") return DEFAULT_CMS_REDIRECT;
   if (url.pathname !== "/cms" && !url.pathname.startsWith("/cms/")) return DEFAULT_CMS_REDIRECT;
-  if (PUBLIC_AUTH_PATHS.has(url.pathname)) return DEFAULT_CMS_REDIRECT;
-  return `${url.pathname}${url.search}${url.hash}`;
+  if (PUBLIC_AUTH_PATHS.has(url.pathname.replace(/\/$/, ""))) return DEFAULT_CMS_REDIRECT;
+  return url.pathname + suffix;
 }
 
 export function cmsLoginUrl(redirectTo: string, error?: string) {

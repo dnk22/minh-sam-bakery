@@ -30,9 +30,9 @@ test("schema validates backend report and charts use supplied series only", () =
   assert.equal(revenuePoints(report, "month", range)[0].period, "2026-11");
   assert.deepEqual(statusSegments(report.ordersByStatus).map(item => item.percent), [50, 50]);
 });
-test("reports use authenticated BFF and explicit apply without polling", () => {
+test("reports use authenticated transport and explicit apply without polling", () => {
   const root = "src/cms/features/dashboard/";
-  assert.match(readFileSync("src/app/api/cms/reports/dashboard/route.ts", "utf8"), /requireDashboardAccess\(\)/);
+  assert.match(readFileSync("src/cms/features/dashboard/api/dashboard.client.ts", "utf8"), /cmsBrowserApi\.authenticated/);
   assert.match(readFileSync(root + "hooks/use-dashboard.ts", "utf8"), /refetchInterval: false/);
   assert.match(readFileSync(root + "components/dashboard-page/dashboard-page.tsx", "utf8"), /useDashboard\(filters.applied\)/);
   assert.doesNotMatch(readFileSync(root + "components/top-products-table/top-products-table.tsx", "utf8"), /\.sort\(|\.slice\(/);

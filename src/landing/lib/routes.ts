@@ -1,3 +1,5 @@
+import { buildStaticContentRoute } from "../../shared/routing/static-content-routes.ts";
+
 export const routes = {
   home: "/",
   homeHero: "/#trang-chu",
@@ -7,8 +9,7 @@ export const routes = {
   checkout: "/thanh-toan",
   journal: "/tin-tuc",
   about: "/ve-minh-sam",
-  category: (slug: string) => `/danh-muc/${slug}`,
-  product: (categorySlug: string, productSlug: string) =>
-    `/danh-muc/${categorySlug}/${productSlug}`,
-  article: (slug: string) => `/tin-tuc/${slug}`,
+  category: (slug: string, query?: URLSearchParams) => buildStaticContentRoute("category", slug, { query }),
+  product: (category: string, slug: string) => buildStaticContentRoute("product", slug, { category }),
+  article: (slug: string) => buildStaticContentRoute("article", slug),
 } as const;

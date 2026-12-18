@@ -1,12 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentUpgrade: "security",
-  },
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
   allowedDevOrigins: ['192.154.19.102'],
   turbopack: {
     rules: {
@@ -24,18 +21,6 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
-  },
-  async headers() {
-    return [
-      {
-        source: "/cms/:path*",
-        headers: [{ key: "Cache-Control", value: "no-store, private" }],
-      },
-      {
-        source: "/api/cms/auth/:path*",
-        headers: [{ key: "Cache-Control", value: "no-store, private" }],
-      },
-    ];
   },
 };
 

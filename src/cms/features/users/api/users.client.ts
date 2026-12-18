@@ -1,19 +1,29 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
 
+import { isCmsUser, isDeletedUser, isUserList } from "../lib/user-data";
 import type { CmsUser, CreateUserInput, UpdateUserInput, UserList, UserListParams } from "../types";
 
-export function getUsers(params: UserListParams, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
-  if (params.search) query.set("search", params.search);
-  if (params.status) query.set("status", params.status);
-  if (params.roleId) query.set("roleId", params.roleId);
-  return cmsApiClient.get<UserList>(`/users?${query}`, { signal });
+export async function getUsers(params: UserListParams, signal?: AbortSignal): Promise<UserList> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/users", query: params, cache: "no-store", signal, validate: isUserList })).data;
+}
+export async function getUser(id: string, signal?: AbortSignal): Promise<CmsUser> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/users/${encodeURIComponent(id)}`, cache: "no-store", signal, validate: isCmsUser })).data;
+}
+export async function createUser(input: CreateUserInput): Promise<CmsUser> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/users", method: "POST", body: input, cache: "no-store", validate: isCmsUser })).data;
+}
+export async function updateUser(id: string, input: UpdateUserInput): Promise<CmsUser> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/users/${encodeURIComponent(id)}`, method: "PATCH", body: input, cache: "no-store", validate: isCmsUser })).data;
+}
+export async function assignUserRole(id: string, roleId: string): Promise<CmsUser> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/users/${encodeURIComponent(id)}/role`, method: "PATCH", body: { roleId }, cache: "no-store", validate: isCmsUser })).data;
+}
+export async function changeUserLock(id: string, action: "lock" | "unlock"): Promise<CmsUser> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/users/${encodeURIComponent(id)}/${action}`, method: "PATCH", cache: "no-store", validate: isCmsUser })).data;
+}
+export async function deleteUser(id: string): Promise<{ id: string }> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/users/${encodeURIComponent(id)}`, method: "DELETE", cache: "no-store", validate: isDeletedUser })).data;
 }
 
-export const getUser = (id: string, signal?: AbortSignal) => cmsApiClient.get<CmsUser>(`/users/${encodeURIComponent(id)}`, { signal });
-export const createUser = (input: CreateUserInput) => cmsApiClient.post<CmsUser>("/users", input);
-export const updateUser = (id: string, input: UpdateUserInput) => cmsApiClient.patch<CmsUser>(`/users/${encodeURIComponent(id)}`, input);
-export const assignUserRole = (id: string, roleId: string) => cmsApiClient.patch<CmsUser>(`/users/${encodeURIComponent(id)}/role`, { roleId });
-export const lockUser = (id: string) => cmsApiClient.patch<CmsUser>(`/users/${encodeURIComponent(id)}/lock`);
-export const unlockUser = (id: string) => cmsApiClient.patch<CmsUser>(`/users/${encodeURIComponent(id)}/unlock`);
-export const deleteUser = (id: string) => cmsApiClient.delete<{ id: string }>(`/users/${encodeURIComponent(id)}`);
+export const lockUser = (id: string) => changeUserLock(id, "lock");
+export const unlockUser = (id: string) => changeUserLock(id, "unlock");

@@ -12,7 +12,7 @@ import {
 } from "../query";
 
 /** Search filters live in the URL; only the mobile drawer needs local UI state. */
-export function useSearchNavigation(query: SearchQuery) {
+export function useSearchNavigation(query: SearchQuery, retry: () => void) {
   const router = useRouter();
   const { pending, run } = useListNavigation();
 
@@ -28,6 +28,6 @@ export function useSearchNavigation(query: SearchQuery) {
     pending,
     change: (patch: Partial<SearchQuery>) => navigate(updateSearchQuery(query, patch)),
     reset: () => navigate({ q: "", category: null, price: "all", sort: "recent", page: 1 }),
-    retry: () => run(() => router.refresh()),
+    retry,
   };
 }

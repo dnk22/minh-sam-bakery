@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /cms/
+Disallow: /theme-preview/
+Disallow: /tim-kiem/
+Disallow: /don-hang/
+Disallow: /thanh-toan/

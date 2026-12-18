@@ -18,10 +18,11 @@ type SearchPageProps = {
   categories: CatalogCategory[];
   query: SearchQuery;
   results: GlobalSearchResults | null;
+  onRetry: () => void;
 };
 
-export function GlobalSearchPage({ categories, query, results }: SearchPageProps) {
-  const { change, reset, retry, pending } = useSearchNavigation(query);
+export function GlobalSearchPage({ categories, query, results, onRetry }: SearchPageProps) {
+  const { change, reset, retry, pending } = useSearchNavigation(query, onRetry);
   const matchedCategories = query.q ? results?.matchedCategories ?? [] : [];
 
   return (

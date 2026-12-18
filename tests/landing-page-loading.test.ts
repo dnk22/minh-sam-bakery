@@ -7,7 +7,7 @@ const checkout = "src/landing/features/checkout/";
 const catalog = "src/landing/features/catalog/";
 
 test("only checkout network operations opt in to the shared blocking loader", () => {
-  assert.match(read("src/app/(landing)/layout.tsx"), /<LandingPageLoading \/>/);
+  assert.match(read("src/landing/components/runtime/landing-shell.tsx"), /<LandingPageLoading \/>/);
   assert.match(read("src/landing/components/loading/landing-page-loading.tsx"), /<PageLoading open=\{open\}/);
   const qr = read(checkout + "hooks/use-payment-qr.ts");
   assert.match(qr, /if \(!enabled \|\| !sessionId\) return;[\s\S]*pageLoading.begin\(\)/);

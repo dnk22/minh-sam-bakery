@@ -1,20 +1,36 @@
-import { cmsApiClient } from "@/cms/lib/api/client";
+import { cmsBrowserApi } from "@/cms/lib/api/static-runtime";
 
+import { isDeletedRole, isPermissionCatalog, isRole, isRoleDetail, isRoleList, isRolePermissions } from "../lib/role-data";
 import type { CreateRoleInput, Permission, Role, RoleDetail, RoleList, RoleListParams, RolePermissions, UpdateRoleInput } from "../types";
 
-export function getRoles(params: RoleListParams, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
-  if (params.search) query.set("search", params.search);
-  return cmsApiClient.get<RoleList>(`/roles?${query}`, { signal });
+export async function getRoles(params: RoleListParams, signal?: AbortSignal): Promise<RoleList> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/roles", query: params, cache: "no-store", signal, validate: isRoleList })).data;
 }
 
-export const getRole = (id: string, signal?: AbortSignal) =>
-  cmsApiClient.get<RoleDetail>(`/roles/${encodeURIComponent(id)}`, { signal });
-export const getRolePermissions = (id: string, signal?: AbortSignal) =>
-  cmsApiClient.get<RolePermissions>(`/roles/${encodeURIComponent(id)}/permissions`, { signal });
-export const getPermissions = (signal?: AbortSignal) => cmsApiClient.get<Permission[]>("/permissions", { signal });
-export const createRole = (input: CreateRoleInput) => cmsApiClient.post<RoleDetail>("/roles", input);
-export const updateRole = (id: string, input: UpdateRoleInput) => cmsApiClient.patch<Role>(`/roles/${encodeURIComponent(id)}`, input);
-export const replaceRolePermissions = (id: string, permissionIds: string[]) =>
-  cmsApiClient.patch<RolePermissions>(`/roles/${encodeURIComponent(id)}/permissions`, { permissionIds });
-export const deleteRole = (id: string) => cmsApiClient.delete<{ id: string }>(`/roles/${encodeURIComponent(id)}`);
+export async function getRole(id: string, signal?: AbortSignal): Promise<RoleDetail> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/roles/${encodeURIComponent(id)}`, cache: "no-store", signal, validate: isRoleDetail })).data;
+}
+
+export async function getRolePermissions(id: string, signal?: AbortSignal): Promise<RolePermissions> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/roles/${encodeURIComponent(id)}/permissions`, cache: "no-store", signal, validate: isRolePermissions })).data;
+}
+
+export async function getPermissions(signal?: AbortSignal): Promise<Permission[]> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/permissions", cache: "no-store", signal, validate: isPermissionCatalog })).data;
+}
+
+export async function createRole(input: CreateRoleInput): Promise<RoleDetail> {
+  return (await cmsBrowserApi.authenticated({ path: "/api/v1/roles", method: "POST", body: input, cache: "no-store", validate: isRoleDetail })).data;
+}
+
+export async function updateRole(id: string, input: UpdateRoleInput): Promise<Role> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/roles/${encodeURIComponent(id)}`, method: "PATCH", body: input, cache: "no-store", validate: isRole })).data;
+}
+
+export async function replaceRolePermissions(id: string, permissionIds: string[]): Promise<RolePermissions> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/roles/${encodeURIComponent(id)}/permissions`, method: "PATCH", body: { permissionIds }, cache: "no-store", validate: isRolePermissions })).data;
+}
+
+export async function deleteRole(id: string): Promise<{ id: string }> {
+  return (await cmsBrowserApi.authenticated({ path: `/api/v1/roles/${encodeURIComponent(id)}`, method: "DELETE", cache: "no-store", validate: isDeletedRole })).data;
+}

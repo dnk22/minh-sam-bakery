@@ -6,17 +6,17 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const productRoutePath = "src/app/(landing)/danh-muc/[categorySlug]/[productSlug]/page.tsx";
+const productRoutePath = "src/app/(landing)/danh-muc/san-pham/page.tsx";
 const productRoute = readFileSync(productRoutePath, "utf8");
 const adapter = readFileSync("src/landing/features/catalog/adapters.ts", "utf8");
 const productTypes = readFileSync("src/landing/features/product/types.ts", "utf8");
 const catalogTypes = readFileSync("src/landing/features/catalog/types.ts", "utf8");
 const productCard = readFileSync("src/landing/features/catalog/components/product/product-card.tsx", "utf8");
 
-assert(routes.category("qua-tang") === "/danh-muc/qua-tang", "Category route helper is inconsistent");
+assert(routes.category("qua-tang") === "/danh-muc/chi-tiet/?slug=qua-tang", "Category route helper is inconsistent");
 assert(routes.categories === "/danh-muc", "Categories route helper is inconsistent");
-assert(routes.product("banh-ngot", "sample") === "/danh-muc/banh-ngot/sample", "Product route helper is inconsistent");
-assert(routes.article("sample") === "/tin-tuc/sample", "Article route helper is inconsistent");
+assert(routes.product("banh-ngot", "sample") === "/danh-muc/san-pham/?category=banh-ngot&slug=sample", "Product route helper is inconsistent");
+assert(routes.article("sample") === "/tin-tuc/chi-tiet/?slug=sample", "Article route helper is inconsistent");
 assert(routes.about === "/ve-minh-sam", "About route helper is inconsistent");
 assert(routes.search === "/tim-kiem", "Search route helper is inconsistent");
 

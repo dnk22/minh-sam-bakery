@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { FocusEvent, MouseEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { rememberCartOrigin } from "@/landing/features/checkout/store/checkout-return";
 import { useCartHydrated } from "@/landing/features/cart/components/cart-hydration";
@@ -33,10 +33,20 @@ const navigationItems = [
   { label: "Về Minh Sâm", path: "ve-minh-sam", href: routes.about },
 ];
 
-export function LandingHeader({
-  categories,
+export function LandingHeader({ categories }: { categories: CatalogCategory[] }) {
+  return <Suspense fallback={<HeaderNavigation categories={[]} />}><HeaderRoute categories={categories} /></Suspense>;
+}
+
+function HeaderRoute({ categories }: { categories: CatalogCategory[] }) {
+  const params = useSearchParams();
+  return <HeaderNavigation categories={categories} query={params} />;
+}
+
+function HeaderNavigation({
+  categories, query,
 }: {
   categories: CatalogCategory[];
+  query?: URLSearchParams;
 }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDesktopProductsOpen, setIsDesktopProductsOpen] = useState(false);
@@ -44,7 +54,7 @@ export function LandingHeader({
   const pathname = usePathname();
   const cartHydrated = useCartHydrated();
   const cartCount = useCartStore((state) => state.items.length);
-  const activeCategorySlug = categorySlugFromPathname(pathname);
+  const activeCategorySlug = categorySlugFromPathname(pathname, query);
   const productsActive = isProductsPath(pathname);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);

@@ -98,19 +98,13 @@ test("validates API pagination and read-only metadata", () => {
   assert.deepEqual(backendThemeFieldErrors({ errors: [{ field: "code", message: "Trùng mã" }] }), { code: "Trùng mã" });
 });
 
-test("routes require auth and CSRF; active themes cannot be updated or removed in Phase 3", () => {
-  const listRoute = readFileSync("src/app/api/cms/themes/route.ts", "utf8");
-  const detailRoute = readFileSync("src/app/api/cms/themes/[id]/route.ts", "utf8");
-  const navigation = readFileSync("src/cms/config/navigation.ts", "utf8");
-  assert.match(listRoute, /requireThemeAccess/);
-  assert.match(detailRoute, /requireThemeAccess/);
-  assert.match(listRoute, /isTrustedSameOriginRequest/);
-  assert.match(detailRoute, /isTrustedSameOriginRequest/);
-  assert.match(listRoute, /isActive: false/);
-  assert.match(detailRoute, /current.isActive/);
-  assert.match(detailRoute, /themeError\(409/);
-  assert.match(navigation, /href: "\/cms\/themes"/);
-  assert.doesNotMatch(detailRoute, /revalidateLandingActiveTheme/);
+test("theme writes use authenticated transport and ordinary mutations keep active themes immutable", () => {
+  const source = readFileSync("src/cms/features/themes/api/themes.client.ts", "utf8");
+  assert.match(source, /cmsBrowserApi\.authenticated/);
+  assert.match(source, /themeCreateSchema\.parse\(input\), isActive: false/);
+  assert.match(source, /themePatchSchema\.parse\(input\)/);
+  assert.equal((source.match(/await getTheme\(id\)\)\.isActive/g) ?? []).length, 2);
+  assert.match(source, /THEME_409/);
 });
 
 test("theme toolbar uses the shared responsive filter group", () => {
@@ -177,20 +171,12 @@ test("import control is only rendered during create and keeps the existing form/
   assert.match(modal, /formToThemeCreate\(values\)/);
 });
 
-test("Phase 4 activation is isolated, authenticated and only revalidates after Backend success", () => {
-  const route = readFileSync("src/app/api/cms/themes/[id]/activate/route.ts", "utf8");
-  const server = readFileSync("src/cms/features/themes/api/themes.server.ts", "utf8");
-  const client = readFileSync("src/cms/features/themes/api/themes.client.ts", "utf8");
-  assert.match(route, /isTrustedSameOriginRequest\(request\)/);
-  assert.match(route, /requireThemeAccess\(\)/);
-  assert.match(route, /backendThemeDetail\(access\.accessToken, id/);
-  assert.match(route, /executeThemeActivation/);
-  assert.match(route, /synchronize: revalidateLandingActiveTheme/);
-  assert.match(server, /body: \{ isActive: true \}/);
-  assert.match(client, /"\/activate"/);
-  const edit = readFileSync("src/app/api/cms/themes/[id]/route.ts", "utf8");
-  assert.match(edit, /themePatchSchema/);
-  assert.doesNotMatch(edit, /backendActivateTheme/);
+test("activation is isolated and notifies Landing readers only after Backend confirmation", () => {
+  const source = readFileSync("src/cms/features/themes/api/themes.client.ts", "utf8");
+  assert.match(source, /body: \{ isActive: true \}/);
+  assert.match(source, /staticSession\.authenticated/);
+  assert.match(source, /executeThemeActivation\(id, acceptWarnings/);
+  assert.match(source, /channel\.postMessage\("changed"\)/);
 });
 
 test("Phase 4 CMS actions show preview and restrict activation to valid inactive theme", () => {
@@ -198,7 +184,7 @@ test("Phase 4 CMS actions show preview and restrict activation to valid inactive
   const page = readFileSync("src/cms/features/themes/components/themes-page/themes-page.tsx", "utf8");
   const modal = readFileSync("src/cms/features/themes/components/theme-modal/theme-modal.tsx", "utf8");
   const dialog = readFileSync("src/cms/features/themes/components/theme-activate-dialog/theme-activate-dialog.tsx", "utf8");
-  assert.match(columns, /theme-preview\//);
+  assert.match(columns, /buildStaticContentRoute\("themePreview"/);
   assert.match(columns, /disabled: theme\.isActive \|\| !themeConfigStatus\(theme\)\.valid/);
   assert.match(page, /<ThemeActivateDialog/);
   assert.match(modal, /onActivate\(theme\)/);
@@ -208,15 +194,16 @@ test("Phase 4 CMS actions show preview and restrict activation to valid inactive
   assert.match(page, /setModal\(null\); setActivateTarget\(theme\)/);
 });
 
-test("Private Landing preview does not read/write the active public theme cache", () => {
-  const preview = readFileSync("src/app/theme-preview/[id]/page.tsx", "utf8");
-  assert.match(preview, /requireThemeAccess\(\)/);
-  assert.match(preview, /backendThemeDetail\(access\.accessToken, id\)/);
+test("private Landing preview uses authenticated ID reads without widening indexing", () => {
+  const page = readFileSync("src/app/theme-preview/page.tsx", "utf8");
+  const preview = readFileSync("src/app/theme-preview/theme-preview-runtime.tsx", "utf8");
+  assert.match(preview, /session.status !== "authenticated"/);
+  assert.match(preview, /getTheme\(id, signal\)/);
   assert.match(preview, /parseThemeConfig\(theme\.config\)/);
   assert.match(preview, /resolveTheme\(parsed\.data\)/);
-  assert.match(preview, /robots: \{ index: false, follow: false/);
+  assert.match(page, /robots: \{ index: false, follow: false/);
   assert.match(preview, /<HomePage \/>/);
-  assert.doesNotMatch(preview, /getActiveLandingTheme|revalidateLandingActiveTheme|cacheTag|use cache/);
+  assert.doesNotMatch(preview, /active-theme|cacheTag|use cache/);
 });
 
 test("activation distinguishes committed Backend state from failed cache synchronization", async () => {

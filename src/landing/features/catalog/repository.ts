@@ -1,6 +1,3 @@
-import "server-only";
-
-import { cache } from "react";
 import type { ProductResponseDto } from "@/lib/api/types";
 
 import { adaptCategory, adaptProduct } from "./adapters";
@@ -15,19 +12,19 @@ import { categoryProductsRequest, type CatalogQuery } from "./query";
 import { normalizeCrossCategoryProducts } from "./cross-category";
 import type { CatalogCategory, CatalogProduct } from "./types";
 
-export const getCatalogCategories = cache(async () => {
-  return (await fetchCategories())
+export const getCatalogCategories = async (signal?: AbortSignal) => {
+  return (await fetchCategories(signal))
     .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug, "vi"))
     .map(adaptCategory);
-});
+};
 
 export async function getCatalogCategory(slug: string, knownCategories?: CatalogCategory[]) {
   const categories = knownCategories ?? await getCatalogCategories();
   return findCategory(categories, slug);
 }
 
-export async function getCatalogPage(categorySlug: string, query: CatalogQuery) {
-  const response = await fetchCategoryProducts(categorySlug, categoryProductsRequest(query));
+export async function getCatalogPage(categorySlug: string, query: CatalogQuery, signal?: AbortSignal) {
+  const response = await fetchCategoryProducts(categorySlug, categoryProductsRequest(query), signal);
   return {
     search: query.q || null,
     products: response.items.map(adaptProduct),
@@ -35,20 +32,19 @@ export async function getCatalogPage(categorySlug: string, query: CatalogQuery) 
   };
 }
 
-export const getCatalogProduct = cache(async (categorySlug: string, productSlug: string) =>
-  fetchProduct(categorySlug, productSlug),
-);
+export const getCatalogProduct = (categorySlug: string, productSlug: string, signal?: AbortSignal) =>
+  fetchProduct(categorySlug, productSlug, signal);
 
-export async function getCrossCategoryProducts(categorySlug: string) {
-  const response = await fetchRelatedOtherCategoryProducts(categorySlug);
+export async function getCrossCategoryProducts(categorySlug: string, signal?: AbortSignal) {
+  const response = await fetchRelatedOtherCategoryProducts(categorySlug, signal);
   return normalizeCrossCategoryProducts(
     response.items.map(adaptProduct),
     categorySlug,
   );
 }
 
-export async function getRelatedCatalogProducts(dto: ProductResponseDto) {
-  return (await fetchRelatedProducts(dto.categorySlug, dto.slug)).map(
+export async function getRelatedCatalogProducts(dto: ProductResponseDto, signal?: AbortSignal) {
+  return (await fetchRelatedProducts(dto.categorySlug, dto.slug, signal)).map(
     adaptProduct,
   );
 }

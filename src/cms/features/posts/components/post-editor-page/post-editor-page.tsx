@@ -1,4 +1,6 @@
 "use client";
+
+import { buildStaticContentRoute } from "@/shared/routing/static-content-routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Eye, LoaderCircle, Save, Send } from "lucide-react";
 import Link from "next/link";
@@ -66,7 +68,7 @@ export function PostEditorPage({ post }: { post?: Post }) {
       })();
       const { saved, requested } = result;
       acceptedVersion.current = saved.updatedAt; form.reset(postToForm(saved)); setSavedMessage(isCreate ? "Đã tạo bản nháp." : requested ? "Đã lưu thay đổi." : null);
-      if (isCreate && navigateAfterCreate) router.replace(`/cms/posts/${encodeURIComponent(saved.id)}/edit`);
+      if (isCreate && navigateAfterCreate) router.replace(buildStaticContentRoute("cmsPost", saved.id));
       return { saved, requested };
     } catch (error) { setError(error); return null; }
   };
@@ -89,7 +91,7 @@ export function PostEditorPage({ post }: { post?: Post }) {
       {savedMessage ? <p className={styles.success} role="status">{savedMessage}</p> : null}
       <div className={styles.actions}><CmsButton asChild type="button" variant="outline"><Link href="/cms/posts">Hủy</Link></CmsButton><CmsButton type="button" variant="secondary" onClick={() => setPreviewValues(form.getValues())}><Eye aria-hidden="true" size={16} /> Xem trước</CmsButton><CmsButton type="submit" variant="outline" disabled={pending}>{pending ? <LoaderCircle className={styles.spin} aria-hidden="true" size={16} /> : <Save aria-hidden="true" size={16} />}{isCreate ? "Lưu bản nháp" : "Lưu thay đổi"}</CmsButton>{post?.status !== "PUBLISHED" ? <CmsButton type="button" disabled={pending} onClick={() => void submit(true)()}><Send aria-hidden="true" size={16} /> Lưu và xuất bản</CmsButton> : null}</div>
     </form>
-    <PostPublishDialog post={publishTarget} onClose={() => setPublishTarget(null)} onPublished={(saved) => { acceptedVersion.current = saved.updatedAt; form.reset(postToForm(saved)); setSavedMessage("Bài viết đã được xuất bản."); if (isCreate) router.replace(`/cms/posts/${encodeURIComponent(saved.id)}/edit`); }} />
+    <PostPublishDialog post={publishTarget} onClose={() => setPublishTarget(null)} onPublished={(saved) => { acceptedVersion.current = saved.updatedAt; form.reset(postToForm(saved)); setSavedMessage("Bài viết đã được xuất bản."); if (isCreate) router.replace(buildStaticContentRoute("cmsPost", saved.id)); }} />
     <ResponsiveModal size="2xl" open={Boolean(previewValues)} onOpenChange={(open) => { if (!open) setPreviewValues(null); }} title="Xem trước bài viết" description="Kiểm tra nội dung và bố cục bài viết trước khi lưu.">{previewValues ? <ArticlePreview values={previewValues} author={post?.author.fullName} publishedAt={post?.publishedAt ?? undefined} /> : null}</ResponsiveModal>
   </CmsMain>;
 }

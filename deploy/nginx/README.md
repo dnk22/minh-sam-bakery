@@ -53,3 +53,9 @@ certificate verification and SNI to the actual upstream DNS name before use.
 The [routing PoC](../../docs/static-export-routing-poc.md) proved that rewriting HTML alone breaks App Router client navigation for unexported slugs. Use the optional `legacy-content-routes.conf.example` map only after the fixed shell pages exist at their configured paths. Include the map in the `http` context and enable its documented 302 in the TLS server. The map deliberately does not redirect assets or unknown paths; malformed/unsupported slugs fail closed in the target shell. Query keys are preserved, with trusted route identifiers placed first. Confirm all canonical URLs and old-link behavior before considering permanent redirects.
 
 The example further allowlists the API families used by current frontend adapters and OpenAPI. The documented health route and unknown families stay private. Before deployment verify upstream has no internal endpoints under an allowed family; narrow the list to final deployed paths if necessary. This routing filter does not replace Backend authorization.
+
+## Full application candidate
+
+The branch now generates application `out/`. In staging, test with the actual output: `NGINX_BIN=nginx node scripts/verify-nginx-static.mjs`. This loopback test checks HTTPS syntax, the temporary legacy map, RSC/static files, protected-media forwarding, 401 and cache behaviour using a disposable upstream. It does not validate the real VPS or API.
+
+The image namespace proxies only reads; the Backend must enforce ACLs and separate public from private assets. Never configure direct file access to a private receipt/upload directory. The CSP is a baseline (object, framing, base and form restrictions), not a claim that Next inline scripts have been restricted with hashes. Review the full policy with the production host. Enable the optional legacy redirects only as part of the reviewed staging configuration; keep them temporary until owner approval.

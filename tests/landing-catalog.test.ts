@@ -171,8 +171,8 @@ test("pagination redirects only from valid Backend metadata", async () => {
 
 test("category and product route helpers require the category slug", () => {
   assert.equal(routes.categories, "/danh-muc");
-  assert.equal(routes.category("banh-kem"), "/danh-muc/banh-kem");
-  assert.equal(routes.product("banh-kem", "vani"), "/danh-muc/banh-kem/vani");
+  assert.equal(routes.category("banh-kem"), "/danh-muc/chi-tiet/?slug=banh-kem");
+  assert.equal(routes.product("banh-kem", "vani"), "/danh-muc/san-pham/?category=banh-kem&slug=vani");
 });
 
 test("header active-state helpers match only category-driven routes", () => {
@@ -190,13 +190,13 @@ test("related-other products preserve all eligible results, deduplicate and excl
 test("filesystem exposes only category-driven public catalog routes", () => {
   assert.equal(existsSync("src/app/(landing)/san-pham"), false);
   assert.equal(existsSync("src/app/(landing)/danh-muc/page.tsx"), true);
-  assert.equal(existsSync("src/app/(landing)/danh-muc/[categorySlug]/page.tsx"), true);
-  assert.equal(existsSync("src/app/(landing)/danh-muc/[categorySlug]/[productSlug]/page.tsx"), true);
+  assert.equal(existsSync("src/app/(landing)/danh-muc/chi-tiet/page.tsx"), true);
+  assert.equal(existsSync("src/app/(landing)/danh-muc/san-pham/page.tsx"), true);
 });
 
 test("category listing and related discovery use only their dedicated GET endpoints", () => {
   const api = readFileSync("src/landing/features/catalog/api.ts", "utf8");
-  const route = readFileSync("src/app/(landing)/danh-muc/[categorySlug]/page.tsx", "utf8");
+  const route = readFileSync("src/app/(landing)/danh-muc/chi-tiet/page.tsx", "utf8");
   const repository = readFileSync("src/landing/features/catalog/repository.ts", "utf8");
   const browser = readFileSync("src/landing/features/catalog/catalog-browser.tsx", "utf8");
   assert.match(api, /categoryProductsEndpoint\(categorySlug, filters\)/);
@@ -204,13 +204,13 @@ test("category listing and related discovery use only their dedicated GET endpoi
   assert.doesNotMatch(api, /public\/filter|public\/products\?\$\{query\}/);
   assert.match(repository, /fetchCategoryProducts/);
   assert.match(repository, /fetchRelatedOtherCategoryProducts/);
-  assert.match(repository, /cache\(async/);
+  assert.doesNotMatch(repository, /server-only|cache\(async/);
   assert.doesNotMatch(repository, /fetchProductPage|selectCrossCategorySlugs/);
-  assert.match(route, /loadCatalogPage\(categorySlug, query\)/);
-  assert.match(route, /if \(!category\) notFound\(\)/);
-  assert.match(route, /getCrossCategoryProducts\(categorySlug\)\.catch/);
+  assert.match(route, /getCatalogPage\(slug, query, signal\)/);
+  assert.match(route, /if \(!result\) return <MissingContent/);
+  assert.match(route, /getCrossCategoryProducts\(slug, signal\)\.catch/);
   assert.doesNotMatch(route, /getCatalogPage\(categorySlug, \{ \.\.\.query, page: 1 \}\)/);
-  assert.match(route, /catalogRedirectPage\(query\.page, catalogPage\.pagination\)/);
+  assert.match(route, /catalogRedirectPage\(query\.page, result\.page\.pagination\)/);
   assert.doesNotMatch(browser, /CatalogFilterForm|catalog-sort|query\.price|query\.sort/);
   assert.match(readFileSync("src/landing/features/catalog/storefront-page.tsx", "utf8"), /#danh-muc/);
   assert.doesNotMatch(readFileSync("src/landing/features/catalog/storefront-page.tsx", "utf8"), /#san-pham|id="san-pham"/);
@@ -323,9 +323,9 @@ test("public category image URLs support backend relative paths and external CDN
   assert.equal(isCategory({ ...category, imageUrl: "/uploads/categories/a.jpg" }), true);
 });
 test("category updates expire public cache and homepage uses responsive minimum heights", () => {
-  const cache = readFileSync("src/cms/features/categories/api/category-cache.ts", "utf8");
+  const cache = readFileSync("src/lib/api/client.ts", "utf8");
   const section = readFileSync("src/landing/components/sections/product-categories/product-categories-section.tsx", "utf8");
-  assert.match(cache, /revalidateTag\("catalog-categories", \{ expire: 0 \}\)/);
+  assert.match(cache, /cache: "no-store"/);
   assert.match(section, /selectHomeCategories\(categories\)/);
   assert.match(readFileSync("src/landing/components/sections/product-categories/category-grid.tsx", "utf8"), /lg:auto-rows-\[minmax\(300px,1fr\)\]/);
 });

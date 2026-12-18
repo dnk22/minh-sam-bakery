@@ -1,4 +1,6 @@
-import { connection } from "next/server";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
 import { CraftsmanshipSection } from "@/landing/components/sections/craftsmanship-section";
 import { FinalCtaSection } from "@/landing/components/sections/final-cta-section";
 import { GiftingSection } from "@/landing/components/sections/gifting-section";
@@ -7,29 +9,21 @@ import { selectHomeCategories } from "@/landing/components/sections/product-cate
 import { ProductCategoriesSection } from "@/landing/components/sections/product-categories/product-categories-section";
 import { TrainingTransferSection } from "@/landing/components/sections/training-transfer-section";
 import { getCatalogCategories } from "@/landing/features/catalog/repository";
-import { getPublicLandingBanners } from "@/landing/features/banners/public-banners.server";
+import { getPublicLandingBanners } from "@/landing/features/banners/public-banners.client";
 
-export const instant = false;
-
-export default async function HomePage() {
-  await connection();
-  const [categoriesResult, heroBannersResult, giftingBannersResult] = await Promise.allSettled([
-    getCatalogCategories(),
-    getPublicLandingBanners("home_hero"),
-    getPublicLandingBanners("home_gifting"),
-  ]);
-  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
-  const heroBanners = heroBannersResult.status === "fulfilled" ? heroBannersResult.value : [];
-  const giftingBanners = giftingBannersResult.status === "fulfilled" ? giftingBannersResult.value : [];
+export default function HomePage() {
+  const categories = useQuery({ queryKey: ["landing", "categories"], queryFn: ({ signal }) => getCatalogCategories(signal), staleTime: 60_000 });
+  const hero = useQuery({ queryKey: ["landing", "banners", "home_hero"], queryFn: ({ signal }) => getPublicLandingBanners("home_hero", signal) });
+  const gifting = useQuery({ queryKey: ["landing", "banners", "home_gifting"], queryFn: ({ signal }) => getPublicLandingBanners("home_gifting", signal) });
   return (
     <main className="min-h-[calc(100vh-var(--landing-header-height))] w-full bg-surface pt-[var(--landing-header-height)]">
       <div className="flex flex-col w-full">
-        <HeroSection banners={heroBanners} />
+        <HeroSection banners={hero.data ?? []} />
         <ProductCategoriesSection
-          categories={selectHomeCategories(categories)}
-          loadFailed={categoriesResult.status === "rejected"}
+          categories={selectHomeCategories(categories.data ?? [])}
+          loadFailed={categories.isError}
         />
-        <GiftingSection banners={giftingBanners} />
+        <GiftingSection banners={gifting.data ?? []} />
         <CraftsmanshipSection />
         <TrainingTransferSection />
         <FinalCtaSection />

@@ -1,5 +1,3 @@
-import "server-only";
-
 import { ApiClientError } from "@/lib/api/client";
 
 export type CatalogOperation =

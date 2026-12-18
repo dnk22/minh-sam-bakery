@@ -21,14 +21,16 @@ export function CategoryStorefrontPage({
   page,
   query,
   crossCategoryProducts,
+  onRetry,
 }: {
   category: CatalogCategory;
   page: CatalogPage | null;
+  onRetry: () => void;
   query: CatalogQuery;
   crossCategoryProducts: CatalogProduct[];
 }) {
   const basePath = routes.category(category.slug);
-  const navigation = useCatalogNavigation(basePath, query, "#danh-muc");
+  const navigation = useCatalogNavigation(basePath, query, "#danh-muc", onRetry);
 
   return (
     <main className="min-h-[calc(100vh-500px)] w-full bg-surface pt-[var(--landing-header-height)]">

@@ -3,7 +3,6 @@
 import { blockingMutationOptions } from "@/cms/lib/blocking-mutation-options";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 
 import { authApi } from "@/cms/features/auth/api/auth.client";
 import { notify } from "@/cms/lib/notifications";
@@ -14,7 +13,6 @@ import type { CreateUserInput, UpdateUserInput } from "../types";
 
 export function useUserMutations(currentUserId: string) {
   const client = useQueryClient();
-  const router = useRouter();
   const invalidate = async (id?: string) => {
     await Promise.all([
       client.invalidateQueries({ queryKey: userQueryKeys.lists() }),
@@ -23,7 +21,7 @@ export function useUserMutations(currentUserId: string) {
   };
   const refreshSelf = (id: string) => {
     if (id !== currentUserId) return;
-    void authApi.me().then(() => router.refresh(), () => router.refresh());
+    void authApi.me().catch(() => undefined);
   };
   return {
     create: useMutation({ ...blockingMutationOptions, mutationFn: (input: CreateUserInput) => createUser(input), onSuccess: async (user) => { await invalidate(user.id); notify.success("Đã thêm tài khoản.", "user-save"); }, onError: () => notify.error("Không thể thêm tài khoản. Vui lòng thử lại.", "user-save") }),

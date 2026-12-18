@@ -1,7 +1,3 @@
-import "server-only";
-
-import { cache } from "react";
-import { JOURNAL_POSTS_TAG, journalPostTag, journalRelatedTag } from "@/article/cache/journal-cache";
 import { apiGet, backendAssetUrl } from "@/lib/api/client";
 import type { PaginatedResponse, PublicPostResponseDto } from "@/lib/api/types";
 import { adaptPublicPost, uniqueRelatedPosts, visiblePublicPosts } from "./adapters";
@@ -11,20 +7,20 @@ import type { JournalListQuery, JournalPageData } from "./types";
 
 const publicAsset = (url: string) => backendAssetUrl(url) ?? url;
 
-export async function getPublicPosts(query: JournalListQuery): Promise<JournalPageData> {
-  const response = await apiGet(buildPublicPostsPath(query), isPublicPostPage, { tags: [JOURNAL_POSTS_TAG] });
+export async function getPublicPosts(query: JournalListQuery, signal?: AbortSignal): Promise<JournalPageData> {
+  const response = await apiGet(buildPublicPostsPath(query), isPublicPostPage, signal);
   return { items: visiblePublicPosts(response.data.items.map((item) => adaptPublicPost(item, publicAsset))), pagination: response.data.pagination };
 }
 
-export const getPublicPost = cache(async (slug: string) => {
+export const getPublicPost = async (slug: string, signal?: AbortSignal) => {
   if (!isSafeJournalSlug(slug)) return null;
-  const response = await apiGet(`/api/v1/public/posts/${encodeURIComponent(slug)}`, isPublicPost, { tags: [JOURNAL_POSTS_TAG, journalPostTag(slug)] });
+  const response = await apiGet(`/api/v1/public/posts/${encodeURIComponent(slug)}`, isPublicPost, signal);
   return adaptPublicPost(response.data, publicAsset);
-});
+};
 
-export async function getRelatedPublicPosts(slug: string, limit = 3) {
+export async function getRelatedPublicPosts(slug: string, limit = 3, signal?: AbortSignal) {
   if (!isSafeJournalSlug(slug)) return [];
-  const response = await apiGet<PaginatedResponse<PublicPostResponseDto>>(buildRelatedPostsPath(slug, 1, limit), isPublicPostPage, { tags: [JOURNAL_POSTS_TAG, journalRelatedTag(slug)] });
+  const response = await apiGet<PaginatedResponse<PublicPostResponseDto>>(buildRelatedPostsPath(slug, 1, limit), isPublicPostPage, signal);
   return uniqueRelatedPosts(response.data.items.map((item) => adaptPublicPost(item, publicAsset)), slug, limit);
 }
 

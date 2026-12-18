@@ -1,3 +1,4 @@
+import { buildStaticContentRoute } from "../../../shared/routing/static-content-routes.ts";
 import sanitizeHtml from "sanitize-html";
 import { parseArticleContent } from "../../../article/html/article-html.ts";
 import { isSafeArticleImageUrl } from "../../../article/contracts/article-layout.ts";
@@ -25,7 +26,7 @@ export function adaptPublicPost(dto: PublicPostResponseDto, resolveAsset: (url: 
     id: dto.id,
     title: dto.title.trim(),
     slug: dto.slug,
-    href: `/tin-tuc/${encodeURIComponent(dto.slug)}`,
+    href: buildStaticContentRoute("article", dto.slug),
     content: dto.content,
     parsedContent: parseArticleContent(dto.content),
     excerpt: dto.excerpt?.trim() || plainTextExcerpt(dto.content),

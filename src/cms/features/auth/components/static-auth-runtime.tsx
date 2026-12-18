@@ -1,0 +1,60 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { CmsShell } from "@/cms/components/layout/cms-shell";
+import { NotificationBell } from "@/cms/features/notification-center/components/notification-bell/notification-bell";
+import { syncStaticSession, staticSession } from "@/cms/lib/api/static-runtime";
+import { CmsSessionState } from "./session-state";
+import { cmsLoginUrl } from "../lib/redirect";
+import { toCmsProfileUser } from "../types";
+
+export function useStaticCmsSession() {
+  return useSyncExternalStore(staticSession.subscribe, staticSession.snapshot, staticSession.serverSnapshot);
+}
+
+export function CmsAuthRuntime({ children }: { children: ReactNode }) {
+  const query = useQueryClient();
+  useEffect(() => {
+    let principal: string | null = null;
+    const clear = staticSession.subscribe(() => {
+      const session = staticSession.snapshot();
+      const next = session.status === "authenticated" ? session.user.id : null;
+      if (next !== principal || !next) query.clear();
+      principal = next;
+    });
+    window.addEventListener("storage", syncStaticSession);
+    void staticSession.start();
+    return () => { clear(); window.removeEventListener("storage", syncStaticSession); };
+  }, [query]);
+  return children;
+}
+
+export function CmsAuthLoading() {
+  return <main className="cms-auth-layout" aria-busy="true"><p role="status">Đang xác minh phiên đăng nhập…</p></main>;
+}
+
+function LoginRedirect({ reason }: { reason?: string }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const router = useRouter();
+  const query = params.toString();
+  useEffect(() => {
+    router.replace(cmsLoginUrl(pathname + (query ? "?" + query : ""), reason));
+  }, [pathname, query, reason, router]);
+  return <CmsAuthLoading />;
+}
+
+export function CmsAuthGuard({ children, shell = true }: { children: ReactNode; shell?: boolean }) {
+  const session = useStaticCmsSession();
+  if (session.status === "loading") return <CmsAuthLoading />;
+  if (session.status === "forbidden") return <CmsSessionState kind="forbidden" />;
+  if (session.status === "unavailable") return <CmsSessionState kind="unavailable" onRetry={() => { void staticSession.start(); }} />;
+  if (session.status !== "authenticated") {
+    return <Suspense fallback={<CmsAuthLoading />}><LoginRedirect reason={session.status === "locked" ? "locked" : undefined} /></Suspense>;
+  }
+  return shell
+    ? <CmsShell user={toCmsProfileUser(session.user)} notificationSlot={<NotificationBell />}>{children}</CmsShell>
+    : children;
+}
