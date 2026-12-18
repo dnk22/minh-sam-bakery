@@ -14,13 +14,16 @@ export type BackendRequestOptions<T> = {
   signal?: AbortSignal;
   timeoutMs?: number;
   cache?: RequestCache;
+  browser?: { credentials: RequestCredentials };
   next?: NextFetchRequestConfig;
   validate: (value: unknown) => value is T;
   fetchImpl?: typeof fetch;
 };
 
 export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): Promise<ApiResponse<T>> {
-  const url = buildBackendUrl(options.baseUrl, options.path, options.query);
+  const url = options.browser
+    ? buildBrowserApiUrl(options.baseUrl, options.path, options.query)
+    : buildBackendUrl(options.baseUrl, options.path, options.query);
   const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? 12_000);
   const signal = options.signal
     ? AbortSignal.any([options.signal, timeoutSignal])
@@ -34,6 +37,7 @@ export async function requestApiEnvelope<T>(options: BackendRequestOptions<T>): 
       method: options.method ?? "GET",
       body: requestBody,
       cache: options.cache,
+      ...(options.browser ? { credentials: options.browser.credentials, redirect: "error" as const } : {}),
       next: options.next,
       signal,
       headers: {
@@ -96,6 +100,26 @@ export function buildBackendUrl(
     });
   });
   return url;
+}
+
+// Browser callers are constrained to the public API namespace even when attaching credentials.
+export function buildBrowserApiUrl(
+  baseUrl: string,
+  path: string,
+  query?: BackendRequestOptions<unknown>["query"],
+): URL | string {
+  if (!path.startsWith("/api/v1/") ||
+      path.split("/").some((part) => part === "." || part === "..") ||
+      /[\\?#\u0000-\u0020]|%2f|%5c|%2e/i.test(path)) {
+    throw new BackendRequestError("configuration");
+  }
+  const sameOrigin = baseUrl === "";
+  const base = sameOrigin ? "https://same-origin.invalid" : baseUrl;
+  const url = buildBackendUrl(base, path, query);
+  if (url.origin !== new URL(base).origin || !url.pathname.startsWith("/api/v1/")) {
+    throw new BackendRequestError("configuration");
+  }
+  return sameOrigin ? url.pathname + url.search : url;
 }
 
 export function isApiEnvelope(value: unknown): value is ApiResponse<unknown> {

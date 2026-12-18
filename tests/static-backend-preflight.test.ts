@@ -51,3 +51,28 @@ for (const allowCredentials of [true, false]) {
     assert.equal(logs.join("").includes("credentialed CORS not enabled"), !allowCredentials);
   });
 }
+
+test("same-origin admission verifies proxy JSON status without CORS or mutation requests", async (t) => {
+  const paths: string[] = [];
+  const backend = createServer((req, res) => {
+    assert.equal(req.method, "GET");
+    assert.equal(req.headers.origin, undefined);
+    paths.push(req.url ?? "");
+    const status = req.url === "/api/v1/auth/me" ? 401 : 200;
+    res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify({ code: status, message: "test", data: null }));
+  });
+  t.after(() => new Promise<void>((resolve, reject) => {
+    backend.close((error) => error ? reject(error) : resolve());
+  }));
+  backend.listen(0, "127.0.0.1");
+  await once(backend, "listening");
+  const address = backend.address();
+  assert.ok(address && typeof address === "object");
+  const child = spawn(process.execPath, [
+    "--no-warnings", "--experimental-strip-types", "scripts/check-static-backend.mjs",
+    `http://127.0.0.1:${address.port}`, "--same-origin",
+  ], { env: { ...process.env, NODE_USE_ENV_PROXY: "0" }, stdio: "ignore" });
+  const [code] = await once(child, "close");
+  assert.equal(code, 0);
+  assert.deepEqual(paths.sort(), ["/api/v1/auth/me", "/api/v1/public/categories"]);
+});

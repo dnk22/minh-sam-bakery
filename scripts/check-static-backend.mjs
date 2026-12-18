@@ -1,14 +1,15 @@
 // Read-only deployment admission check: GET and OPTIONS only, no accounts or payloads.
 import { publicBackendOrigin, resolveBackendOrigin } from "../src/lib/api/backend-origin.ts";
 
-const frontend = process.argv[2];
-if (!frontend) {
-  console.error("Usage: pnpm check:static-backend <frontend-origin>");
+const [frontend, mode = "--cross-origin"] = process.argv.slice(2);
+if (!frontend || !["--cross-origin", "--same-origin"].includes(mode)) {
+  console.error("Usage: pnpm check:static-backend <frontend-origin> [--same-origin | --cross-origin]");
   process.exit(2);
 }
 const origin = resolveBackendOrigin(frontend);
-const backend = publicBackendOrigin();
-if (origin === backend) {
+const requireCors = mode === "--cross-origin";
+const backend = requireCors ? publicBackendOrigin() : origin;
+if (requireCors && origin === backend) {
   console.error("This check requires distinct frontend and Backend origins.");
   process.exit(2);
 }
@@ -41,7 +42,7 @@ async function probe({ path, method, headers, credentials, expectedStatus }) {
       signal: AbortSignal.timeout(8_000),
       headers: {
         Accept: "application/json",
-        Origin: origin,
+        ...(requireCors ? { Origin: origin } : {}),
         ...(headers ? {
           "Access-Control-Request-Method": method,
           "Access-Control-Request-Headers": headers.join(", "),
@@ -55,8 +56,8 @@ async function probe({ path, method, headers, credentials, expectedStatus }) {
 
   const errors = [];
   const allowedOrigin = response.headers.get("access-control-allow-origin");
-  if (allowedOrigin !== origin && (credentials || allowedOrigin !== "*")) errors.push("origin not allowed");
-  if (credentials && response.headers.get("access-control-allow-credentials") !== "true") {
+  if (requireCors && allowedOrigin !== origin && (credentials || allowedOrigin !== "*")) errors.push("origin not allowed");
+  if (requireCors && credentials && response.headers.get("access-control-allow-credentials") !== "true") {
     errors.push("credentialed CORS not enabled");
   }
   if (headers) {
@@ -82,5 +83,6 @@ async function probe({ path, method, headers, credentials, expectedStatus }) {
   return errors.length === 0;
 }
 
-const results = await Promise.all(probes.map(probe));
+const results = await Promise.all(probes.filter((item) => requireCors || !item.headers).map(probe));
+if (!requireCors) console.log("Same-origin checks proxy reachability and JSON 200/401 only, not session recovery or authorization.");
 if (results.some((passed) => !passed)) process.exitCode = 1;
