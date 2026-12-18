@@ -45,3 +45,5 @@ Backend origin và token ở server; browser dùng BFF cùng origin. Auth cookie
 ## Chuẩn bị chuyển sang static export
 
 [Audit và checklist](../static-export-migration.md) ghi lại luồng Browser → transport → Backend mục tiêu. Kiến trúc đang chạy vẫn giữ BFF/session HttpOnly: không bỏ lớp bảo vệ này khi Backend chưa hỗ trợ khôi phục phiên an toàn từ trình duyệt.
+
+Phase 2 adds opt-in, tested shared browser transport for relative API paths, credentialed session calls and memory-only access tokens. It is not wired into existing CMS or Landing routes. See the [Backend handoff](../static-export-backend-requirements.md) and [routing decision](../static-export-routing-poc.md).

@@ -35,3 +35,5 @@ Vercel/VPS/Docker/managed Node hosting chỉ là lựa chọn triển khai. Khô
 
 
 Xem [static export migration](../static-export-migration.md) để biết phương án Vercel/Nginx, CORS, auth, redirect và các gate cần hoàn tất trước khi chuyển khỏi runtime hiện tại.
+
+The approved future topology is same-origin [Nginx static files + private API upstream](../../deploy/nginx/README.md). The existing Next server is the rollbackable application runtime until the Backend cookie-session and module cutover gates are verified; the routing PoC artifact is not this application.

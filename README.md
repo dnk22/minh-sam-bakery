@@ -186,3 +186,7 @@ Xem [Documentation index](docs/README.md) để biết tài liệu hiện có v�
 | Đơn hàng chưa rõ kết quả | Đối chiếu đơn trong CMS/Backend trước khi gửi lại để tránh đơn trùng |
 
 Khi báo lỗi, ghi lại môi trường, route, bước tái hiện, HTTP status và log đã loại bỏ thông tin nhạy cảm.
+
+### Phase 2 static migration
+
+The approved target is Nginx static hosting with a same-origin API proxy. The app still uses Next.js runtime; the isolated routing fixture is not the Bakery frontend. See [Backend handoff](docs/static-export-backend-requirements.md), [routing PoC](docs/static-export-routing-poc.md) and [Nginx setup](deploy/nginx/README.md).

@@ -46,3 +46,5 @@ test chạy tests/*.test.ts bằng Node test runner với experimental strip typ
 ### Chuẩn bị cho static export
 
 Dùng `NEXT_PUBLIC_BACKEND_BASE_URL` cho origin công khai, không có secret. `BACKEND_BASE_URL` vẫn có thể override phía Next.js server trong giai đoạn chuyển tiếp. `pnpm check:static-backend <frontend-origin>` kiểm tra CORS bằng GET/OPTIONS không tạo dữ liệu. Xem [static export migration](../static-export-migration.md); hiện vẫn dùng `pnpm dev` và Next.js server.
+
+For the planned static target, leave the public Backend origin unset for browser same-origin requests. For the existing BFF, the server override still applies. Use the current Next.js runtime until migration is complete; the isolated browser PoC and its test instructions are in [Static routing PoC](../static-export-routing-poc.md).
