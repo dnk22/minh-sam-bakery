@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Page(){return <main><Link href="/chi-tiet/?kind=category&id=banh-ngot&filter=all">Category</Link><br/><Link href="/chi-tiet/?kind=product&id=san-pham-moi">Product</Link><br/><Link href="/chi-tiet/?kind=article&id=bai-viet-moi">Article</Link><br/><Link href="/chi-tiet/?kind=theme&id=123">Theme fixture</Link><br/><Link href="/danh-muc/banh-ngot?filter=all" prefetch={false}>Experimental legacy category</Link></main>}

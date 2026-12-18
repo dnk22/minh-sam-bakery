@@ -10,6 +10,9 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    // Ignore generated artifacts only; keep fixture source in lint coverage.
+    "tests/fixtures/static-routing-poc/.next/**",
+    "tests/fixtures/static-routing-poc/out/**",
     "build/**",
     "next-env.d.ts",
     "src phone-server/**",

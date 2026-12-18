@@ -31,5 +31,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "src phone-server", ".migration/phone-server-src"]
+  "exclude": [
+    "node_modules",
+    "src phone-server",
+    ".migration/phone-server-src",
+    "tests/fixtures/static-routing-poc/.next",
+    "tests/fixtures/static-routing-poc/out"
+  ]
 }
