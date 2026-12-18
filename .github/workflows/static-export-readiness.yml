@@ -29,6 +29,8 @@ jobs:
           node-version: "24"
       - run: npm install --global pnpm@12.23.0
       - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-static-secrets.mjs --source
+      - run: node scripts/check-dependency-advisories.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -43,26 +45,31 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/bakery-static"
           cp -a out deploy "${RUNNER_TEMP}/bakery-static/"
           cp docs/static-export-backend-requirements.md "${RUNNER_TEMP}/bakery-static/"
-          STATIC_MANIFEST_PATH="${RUNNER_TEMP}/bakery-static/manifest.json" pnpm verify:static
-          (cd "${RUNNER_TEMP}/bakery-static" && find out -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
+          STATIC_ARTIFACT_KIND=fixture STATIC_MANIFEST_PATH="${RUNNER_TEMP}/bakery-static/manifest.json" pnpm verify:static
       - name: Browser test from the staged static files, against disposable Backend fixtures
         working-directory: tests/fixtures/static-routing-poc
         run: |
           npm ci
           STATIC_DIR="${RUNNER_TEMP}/bakery-static/out" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON full-app-browser.mjs
+          STATIC_DIR="${RUNNER_TEMP}/bakery-static/out" STATIC_PERFORMANCE_REPORT="${RUNNER_TEMP}/bakery-static/performance.json" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON performance.mjs
       - name: Nginx HTTPS integration against disposable upstream
         run: |
           sudo apt-get update
           sudo apt-get install -y nginx-light
           node scripts/verify-nginx-static.mjs
+          node scripts/rehearse-static-release.mjs "${RUNNER_TEMP}/bakery-static/out"
       - name: Fresh Backend-offline build (never publish the loopback probe output)
         run: |
           pnpm build:offline
           pnpm verify:static
-      - name: Upload full application artifact (not approved for production)
+      - name: Scan and checksum the exact fixture package
+        run: |
+          node scripts/check-static-secrets.mjs --artifact "${RUNNER_TEMP}/bakery-static"
+          (cd "${RUNNER_TEMP}/bakery-static" && find out deploy manifest.json performance.json static-export-backend-requirements.md -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
+      - name: Upload full application fixture (never a release candidate)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: minh-sam-bakery-static-${{ github.sha }}
+          name: minh-sam-bakery-static-fixture-${{ github.sha }}
           path: ${{ runner.temp }}/bakery-static/
           if-no-files-found: error
           retention-days: 7

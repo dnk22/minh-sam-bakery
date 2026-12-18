@@ -26,3 +26,20 @@ The central builders in `src/shared/routing/static-content-routes.ts` are covere
 The fixed shells are now the actual application entrypoints. The Nginx example's optional 302 include is staged, not enabled on the public site. Internal navigation uses exported payloads for known routes, not a generic SPA rewrite. Browser-fetched detail still returns the shell's HTTP 200 for missing records and shows a distinct client state. Search, checkout, CMS and theme preview are not sitemap targets. Old links require the staging-verified legacy map.
 
 A static title/description exists for each detail shell. This is not per-product/article Open Graph, JSON-LD, serialized canonical metadata, or a per-record HTTP 404. For production, obtain a Backend-owned sitemap restricted to published records and canonical query URLs; resolve or explicitly approve social/SEO limitations first. The artifact does not fabricate a sitemap or publish empty content as real records.
+
+### Phase 6 SEO handoff
+
+The identity in a query-shell URL is the normalized category/product slug pair or article slug
+from the central route builders. Never publish one canonical pointing all records to the same
+queryless shell. The sitemap, when delivered by Backend or hosting, must emit only valid public
+canonical identities at the approved origin, drop tracking/filter keys, include real last-modified
+timestamps when available, and retire URLs promptly upon unpublishing. Verify duplicate, Unicode,
+renamed/unpublished and post-build slugs against real publication state. Robots has no fake
+sitemap; CMS, preview, checkout and search are not sitemap candidates.
+
+A static shell cannot emit per-record metadata, structured data or a real HTTP 404 for an unknown
+query identity. For launch either approve those limitations explicitly or provide a reviewed
+Backend/hosting solution for verified published records (status, canonical, metadata and OG/JSON-LD)
+without Next runtime. Compare View Source, crawler fetches and social link previews on staging.
+Keep the host redirects temporary and off in public until approved; the CMS Create Post path
+is explicitly excluded from the legacy ID map.

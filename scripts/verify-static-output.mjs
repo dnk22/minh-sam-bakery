@@ -37,6 +37,10 @@ for (const path of (await readdir(root, { recursive: true })).sort()) {
   files.push({ path, sha256: createHash("sha256").update(content).digest("hex") });
 }
 if (!files.some(entry => /^_next\/static\/.+\.js$/.test(entry.path))) throw new Error("Missing Next static bundles");
-const manifest = { sha: process.env.GITHUB_SHA ?? null, count: files.length, bytes, files };
+const fixture = process.env.STATIC_ARTIFACT_KIND === "fixture";
+const manifest = { sha: process.env.GITHUB_SHA ?? null,
+  artifactKind: fixture ? "fixture" : "validation-only",
+  ...(fixture ? { publicConfig: { api: "same-origin", auth: "loopback-only", checkout: "loopback-only" }, productionReady: false } : {}),
+  count: files.length, bytes, files };
 if (process.env.STATIC_MANIFEST_PATH) await writeFile(process.env.STATIC_MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n");
 console.log(`Static output verified: ${files.length} files, ${bytes} bytes, ${routes.length} HTML/RSC entrypoints.`);

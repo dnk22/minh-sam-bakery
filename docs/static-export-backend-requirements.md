@@ -48,3 +48,46 @@ The candidate uses the documented auth paths with an explicitly gated cookie var
 For private media, a same-origin read of the existing `/uploads/**` namespace carries bearer into Backend; data becomes a revocable image Blob, never a URL containing a credential. Backend must enforce per-resource ACLs for files, distinguish published assets from private order receipts, and reject direct anonymous private access. Do not serve an unrestricted static storage directory. Enforce draft theme mutation rules atomically at Backend, and preserve the replaced BFF's order payload/Origin/size and receipt MIME/signature/rate limits at Backend. The browser checks are not the security boundary.
 
 Do not opt in to `verified-backend` or cut over until approval and real staging tests. The loopback fixture gate cannot authorize a public origin.
+
+## Phase 6 contract decisions still owed by Backend/SEO owners
+
+### Protected resources, uploads and checkout
+
+Sign off on an endpoint × identity × resource matrix, including a user with permitted actions,
+a same-role user from a different account/owner, a demoted user, a revoked session, and anonymous
+access. Cover list and item reads, writes, preview, upload and the direct media URL. Verify
+relative and approved absolute upload URLs and allowed raster types, and verify that a denied
+media request has no response bytes from the private object and is not cached. Nginx confines
+returned media as defense in depth; it cannot establish object ownership.
+
+Use disposable staging identities and orders. For pickup and transfer, prove that the Backend
+recomputes line totals/availability from requested published SKU/variant and quantity; rejects
+unexpected prices, stock conflicts and malformed or oversized input; binds receipts to the
+proper session/order and enforces content signature, ACL, rate/size limits and duplicate
+handling. Include a network failure after a staged commit; fixture-only behavior is not evidence.
+
+### Order idempotency (proposal, not an implemented contract)
+
+Backend owner must specify key transport, authenticated or anonymous checkout key scope,
+retention/TTL and a safe status/reconciliation endpoint. Same key + same canonical payload
+must return the original accepted outcome; same key + different payload must be rejected.
+A concurrent same-key request must wait for or return a contractual in-progress result without
+creating a second order. Persist deduplication and the order outcome in the same transaction,
+including across process restarts; define expiry handling and rate/abuse limits. Staging must
+demonstrate duplicate clicks across tabs, concurrent requests, payload mismatch, lost response
+and reload. No new header, mutation retry, or lookup endpoint is enabled by this branch until
+that contract is approved. Existing ambiguous-outcome lock stays in place; user should contact
+the store before placing a second order when the result is unknown.
+
+### Cross-tab rotation and failed sign-out
+
+Web Locks serialize operations only when supported and within the same browser origin; the
+fallback serializes one document, not multiple tabs. The Backend must handle concurrent cookie
+rotation and recovery after a lost response, and distinguish confirmed revocation from timeout,
+ambiguous result and an unavailable revocation service. Do not auto-retry a sign-out against
+a cookie that may now belong to another account. In the CMS an unconfirmed sign-out preserves
+the local fence and instructs the user to contact an administrator for urgent revocation.
+A positive Backend revocation result is shown only in the initiating tab and is not a security
+credential. Other tabs do not infer remote revocation. Test real Chromium and Safari/WebKit on
+the approved HTTPS host with separate accounts and cookies; retain cookie/CSRF flags and HTTP
+401/403/423 evidence with values redacted.
