@@ -89,6 +89,40 @@ Final targeted source review baseline: efb07ac006838b7d56532108e5fac112058e8a33.
 
 | Phase | Status | Next action |
 | --- | --- | --- |
-| 6 — Final hardening | Pending | Execute independent FA items and document evidence |
-| 7 — Real staging and release candidate | Blocked on external acceptance | Backend access, staging, SEO decision; then exact candidate verification |
-| 8 — Production cutover | Not authorized | Prepare handoff only; await explicit owner approval |
+| 6 — Final hardening | Independent changes landed on this branch; launch gates below remain open | Run exact-SHA [fixture CI](https://github.com/dnk22/minh-sam-bakery/actions/workflows/static-export-readiness.yml). |
+| 7 — Real staging and release candidate | Blocked; release build/publish gate closed | Backend owner and PO to provide an isolated approved HTTPS staging origin, disposable accounts, accepted contract, then exact staging-byte attestations. |
+| 8 — Production cutover | Handoff prepared; not authorized | Review [release runbook](static-release-runbook.md), host compatibility, SEO decision, monitoring and rollback. No changes applied to real infrastructure. |
+
+### Phase 6 action tracker
+
+Evidence applies to the source changes named below; use the SHA shown on the CI run and the
+manifest inside the downloadable package for exact artifact attribution. A fixture result does
+not satisfy Phase 7 or authorize Phase 8. The branch contains separate commits for CMS/content
+hardening, CI/release controls, and CSP plus narrow lockfile remediation.
+
+| ID | Status and evidence | Remaining gate / owner |
+| --- | --- | --- |
+| FA-01 | **Prepared, closed.** Distinct named full-app fixture artifact (7 days); manifest says fixture and records same-origin/loopback-only config. Release gate defaults to an empty approved-host list, verifies exact SHA and evidence, and cannot build/upload/deploy. Verified mode also requires an exact build-time HTTPS document/API origin. | Release owner: protect and register the staging environment/workflow, record verified contracts, connect exact-byte test and candidate publication with approved retention; no release candidate exists. |
+| FA-02 | **Blocked, Backend**. Read-only admission: categories JSON 200 and anonymous me JSON 401; disposable-cookie and locked/expired flow tests are not Backend contract proof. | Backend owner: accept cookie/rotation/recovery/revocation, CSRF and 401/403/423/expiration matrix on isolated staging. |
+| FA-03 | **Frontend/host hardening done; real ACL blocked.** Relative and approved absolute asset paths use a single restricted bearer route; external URLs receive no bearer. Active MIME rejected, upstream cookies omitted, media documents sandboxed. Unit and Nginx fixtures exercise deny/allow, no-store and header behavior. | Backend owner: exercise every protected resource and direct uploads for anonymous, insufficient rights, cross-account and revoked identity. |
+| FA-04 | **Blocked, real mutations only.** Fixture browser verifies selected-only order with correct quantity; real upload, QR/proof, pricing/stock and abuse safeguards remain unverified. | Backend owner and QA: disposable accounts/orders only; follow the staged mutation matrix. |
+| FA-05 | **Frontend regression fixed; SEO launch gate open.** Legacy map no longer treats Create Post as an ID; regression checks slash/query and positive legacy redirect. Query-shell/robots limitations and sitemap contract documented. | SEO owner/PO: approve limitations or supply published sitemap and a per-record metadata/status solution. Keep public redirects off/temporary until separately approved. |
+| FA-06 | **Fixture verified; real rotation open.** Chromium checks simultaneous recovery with Web Locks and fail-closed behavior after the fixture commits rotation but withholds the new cookie; manual re-login works with Web Locks disabled. Stale-account and revision fencing covered. | Backend/QA: concurrent same-cookie rotation, actual lost response and independent mixed-browser/Safari run on HTTPS staging. No shared lock is assumed when Web Locks are unavailable. |
+| FA-07 | **Frontend verified.** Identity scope includes principal, role and unique sorted permissions; reads are cancelled/fenced and sensitive queries and protected UI are reset on observed change. Rechecks on focus or protected 403; no denied write replay. Unit and fixture browser checks cover same-user demotion. | Backend must continue enforcing permissions; verify against real roles/resources. |
+| FA-08 | **Frontend verified.** Revocation confirmation derives from the actual result and matching nonsecret sign-out generation, not a query parameter. Unconfirmed result persists without restoring the local session; second tab clears protected UI. | Repeat offline/timeout and actual revoked-session acceptance in staging; urgent unconfirmed revocation goes to admin, not a blind retry. |
+| FA-09 | **Source hardening and CSP observation staged.** CMS editor/preview link policy aligned; rich-text sinks retain allowlisted sanitizers, theme CSS keeps typed colors/fonts; raw media is sandboxed. Report-Only observes inline Next bootstrap while fixture hydration works; it does not enforce the candidate script/style policy. | Security/hosting owner: collect violations and verify real content/font/image/connection origins; only then review enforceable policy. |
+| FA-10 | **Awaiting Backend contract.** Idempotency scope, TTL, payload mismatch, concurrent/lost-response and lookup semantics documented as proposed. Existing duplicate guard and ambiguous-outcome hold remain; no new header, endpoint or mutation replay. | Backend owner to approve/document and verify the actual contract using disposable data. |
+| FA-11 | **Gate in CI.** Source and exact unpacked artifact scans; lock-only cross-spawn and semver fixes. Advisory gate fails on high/critical or unavailable report. Two moderate minimatch dev-tooling advisories remain visible, not suppressed. | Dependency owner: review upgrade to parent tooling with minimatch 11.0.8+; branch CI uses trusted checked-out globs only. No runtime packages added. |
+| FA-12 | **Local rehearsal passed.** Checksummed full exports, reject wrong manifest without moving the symlink, Nginx HTTPS A→B→A and retained hashed assets. No real host/application changes. | Release owner: rehearse with exact real candidate on approved staging and confirm rollback compatibility/retention. |
+| FA-13 | **Lab baseline and budgets.** Cold 390px Chromium/4× CPU, per-route JS gzip and transfer bytes, LCP/CLS and observed interaction (not field INP); fixture CI uploads the metrics JSON and checks per-route gzip JS budgets. | Compare against real staging/network and field telemetry if authorized; no new analytics in this branch. |
+
+The first lab run's initial gzip JS was approximately 292/496/479/468/291 kB for home,
+category, product, journal and CMS login; caps are 325/550/530/520/325 kB respectively.
+Its LCP was 0.8–2.3 s and CLS 0–0.023. Local resource transfer is uncompressed and is not
+representative of a CDN or user network. Tap latency is a lab observation only, not field INP.
+Review exact CI performance JSON and compare on like-for-like runners, not total export size.
+
+Advisory follow-up: minimatch 10.2.6 dev tooling remains affected by
+GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249. Do not accept privileged untrusted glob patterns
+or arbitrary PR data in build tooling. Upgrade and re-audit before operational use outside
+this scope. No allowlist hides these advisories.
