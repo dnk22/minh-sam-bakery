@@ -27,9 +27,10 @@ function Picture({ desktop, mobile, alt, imageClassName, eager, onError }: {
   eager?: boolean;
   onError?: () => void;
 }) {
+  const [mobileFailed, setMobileFailed] = useState(false);
   return <picture className="block h-full w-full">
-    {mobile ? <source media="(max-width: 767px)" srcSet={mobile} /> : null}
-    <img alt={alt} className={imageClassName ?? "h-full w-full object-cover"} decoding="async" fetchPriority={eager ? "high" : "auto"} loading={eager ? "eager" : "lazy"} onError={onError} src={desktop} />
+    {mobile && !mobileFailed ? <source media="(max-width: 767px)" srcSet={mobile} /> : null}
+    <img alt={alt} className={imageClassName ?? "h-full w-full object-cover"} decoding="async" fetchPriority={eager ? "high" : "auto"} loading={eager ? "eager" : "lazy"} onError={event => { if (mobile && !mobileFailed && event.currentTarget.currentSrc !== event.currentTarget.src) setMobileFailed(true); else onError?.(); }} src={desktop} />
   </picture>;
 }
 
@@ -42,7 +43,7 @@ function Media({ banner, fallback, failed, imageClassName, eager, linkMedia, onE
   linkMedia: boolean;
   onError?: () => void;
 }) {
-  const picture = <Picture
+  const picture = <Picture key={`${banner?.id ?? "fallback"}:${failed}:${banner?.updatedAt ?? ""}`}
     alt={banner && !failed ? banner.title : fallback.alt}
     desktop={banner && !failed ? banner.desktopImageUrl : fallback.desktopImageUrl}
     eager={eager}
@@ -112,7 +113,7 @@ export function BannerMedia({ banners, fallback, className, imageClassName, link
     role={multiple ? "region" : undefined}
   >
     {banners.map((banner, bannerIndex) => {
-      const imageKey = `${banner.id}\0${banner.desktopImageUrl}\0${banner.mobileImageUrl ?? ""}`;
+      const imageKey = `${banner.id}\0${banner.updatedAt}\0${banner.desktopImageUrl}\0${banner.mobileImageUrl ?? ""}`;
       const isActive = bannerIndex === activeIndex;
       const config = normalizeBannerConfig(banner.position, banner.bannerConfig);
       return <div aria-hidden={!isActive} className={`${styles.slide} ${isActive ? styles.active : ""}`} inert={!isActive} key={banner.id} data-transition={activeConfig.transition} style={{ transitionDuration: `${activeConfig.transitionDurationMs}ms` }}>

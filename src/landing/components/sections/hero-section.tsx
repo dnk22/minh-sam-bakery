@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { normalizeBannerConfig } from "@/lib/banner/banner-config";
 import { Reveal } from "@/landing/components/motion/reveal";
-import { ScrollParallax } from "@/landing/components/motion/scroll-parallax";
 import { BannerMedia } from "@/landing/features/banners/components/banner-media/banner-media";
 import type { LandingBanner } from "@/landing/features/banners/types";
 import Link from "next/link";
@@ -19,18 +18,12 @@ export function HeroSection({ banners = [] }: { banners?: LandingBanner[] }) {
   return (
     <section className="relative -mt-[var(--landing-header-height)] flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-primary px-5 pt-[calc(var(--landing-header-height)+1rem)] pb-6 text-on-primary sm:px-6 sm:pb-8 md:px-12 lg:min-h-screen lg:px-20 lg:pt-24 lg:pb-10" id="trang-chu">
       <div className="absolute inset-0 z-0">
-        <ScrollParallax
-          className="h-full w-full scale-105"
-          dataAlt="Cinematic still life of artisanal mooncakes resting inside an ornate dark lacquered wooden gift box with red silk trim, accompanied by a steaming antique cast iron teapot and porcelain tea bowls on dark weathered teak wood."
-          fromScale={1.05}
-          toScale={1.095}
-          toY={38}
-        >
-          <BannerMedia onActiveBannerChange={setActiveBanner} banners={banners} controlsPlacement="below-header" fallback={heroFallback} imageClassName="h-full w-full object-cover object-[58%_center] sm:object-center" linkMedia={false} priority />
-        </ScrollParallax>
+          <BannerMedia onActiveBannerChange={setActiveBanner} banners={banners} controlsPlacement="below-header" fallback={heroFallback} imageClassName="h-full w-full object-cover object-[58%_center] sm:object-center" linkMedia={!showContent} priority />
 
+        {!banners.length && <><div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary via-primary/80 to-transparent" /><div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary via-transparent to-primary/60" /></>}
       </div>
-      <div inert={!showContent} className={showContent ? "relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 gap-6 py-6 sm:py-8 lg:grid-cols-12 lg:gap-8 lg:py-12" : "sr-only"}>
+      {!showContent && <h1 className="sr-only">Tinh hoa bánh Việt cho những khoảnh khắc hôm nay.</h1>}
+      <div hidden={!showContent} className={showContent ? "relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 gap-6 py-6 sm:py-8 lg:grid-cols-12 lg:gap-8 lg:py-12" : "hidden"}>
         <div className="flex flex-col justify-center lg:col-span-8">
           <Reveal delay={0.08} enterOnMount y={16}>
             <div className="mb-3 inline-flex max-w-full items-center gap-2 sm:mb-4">
@@ -87,7 +80,7 @@ export function HeroSection({ banners = [] }: { banners?: LandingBanner[] }) {
         </div> */}
       </div>
       <Reveal
-        className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pt-2 sm:pt-3 lg:pt-4"
+        className="pointer-events-none relative z-10 mt-auto mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pt-2 sm:pt-3 lg:pt-4"
         delay={0.36}
         enterOnMount
         y={12}

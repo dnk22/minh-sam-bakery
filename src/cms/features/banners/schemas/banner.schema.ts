@@ -60,7 +60,7 @@ export function formToBannerPatch(values: BannerFormValues, original: Banner): U
   for (const key of Object.keys(required) as Array<keyof typeof required>) if (required[key] !== original[key]) Object.assign(patch, { [key]: required[key] });
   const optional = { mobileImageUrl: values.mobileImageUrl.trim() || null, link: values.link.trim() || null, startsAt: iso(values.startsAt) ?? null, endsAt: iso(values.endsAt) ?? null };
   for (const key of Object.keys(optional) as Array<keyof typeof optional>) if (optional[key] !== (original[key] ?? null)) Object.assign(patch, { [key]: optional[key] });
-  if (values.bannerConfig && (values.position !== original.position || JSON.stringify(normalizeBannerConfig(values.position, values.bannerConfig)) !== JSON.stringify(normalizeBannerConfig(original.position, original.bannerConfig)))) patch.bannerConfig = normalizeBannerConfig(values.position, values.bannerConfig);
+  if (values.position !== "products_hero" && (values.position !== original.position || (values.bannerConfig && JSON.stringify(normalizeBannerConfig(values.position, values.bannerConfig)) !== JSON.stringify(normalizeBannerConfig(original.position, original.bannerConfig))))) patch.bannerConfig = normalizeBannerConfig(values.position, values.bannerConfig);
   return patch;
 }
 
