@@ -53,7 +53,7 @@ export function BannerFields({
             htmlFor="banner-link"
             label="Liên kết"
             error={errors.link?.message}
-            description="Đường dẫn nội bộ bắt đầu bằng / hoặc URL http(s)."
+            // description="Đường dẫn nội bộ bắt đầu bằng / hoặc URL http(s)."
           >
             <CmsInput
               id="banner-link"
