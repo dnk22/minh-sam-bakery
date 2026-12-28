@@ -92,3 +92,11 @@
     transition: none;
   }
 }
+
+.slide[data-transition="none"] { transition: none; }
+.slide[data-transition="slide"] { transform: translateX(100%); transition-property: transform, opacity; }
+.slide[data-transition="fade-slide"] { transform: translateX(8%); transition-property: transform, opacity; }
+.slide[data-transition="zoom"] { transform: scale(1.06); transition-property: transform, opacity; }
+.slide.active { transform: translateX(0) scale(1); }
+.controlsBelowHeader .indicators { left: auto; right: max(6%, calc((100% - 72rem)/2)); bottom: 8%; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none !important; transform: none !important; } }

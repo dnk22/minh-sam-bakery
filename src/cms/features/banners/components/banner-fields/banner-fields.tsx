@@ -1,11 +1,12 @@
 "use client";
-import { Controller, type UseFormReturn } from "react-hook-form";
+import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { ImageUpload } from "@/cms/components/image-upload/image-upload";
 import { CmsFormField } from "@/cms/components/ui/form-field/form-field";
 import { CmsInput } from "@/cms/components/ui/input/input";
 import { CmsFormSelect } from "@/cms/components/ui/select/select";
 import { BANNER_POSITION_OPTIONS } from "@/lib/banner/positions";
 import type { BannerFormValues } from "../../types";
+import { BannerConfigFields } from "../banner-config-fields/banner-config-fields";
 import styles from "./banner-fields.module.css";
 export function BannerFields({
   form,
@@ -14,6 +15,7 @@ export function BannerFields({
   form: UseFormReturn<BannerFormValues>;
   onUploadPending: (key: "desktop" | "mobile", pending: boolean) => void;
 }) {
+  const selectedPosition = useWatch({ control: form.control, name: "position" });
   const errors = form.formState.errors;
   return (
     <div className={styles.sections}>
@@ -40,7 +42,7 @@ export function BannerFields({
               id="banner-position"
               options={[
                 { value: "", label: "Chọn vị trí" },
-                ...BANNER_POSITION_OPTIONS,
+                ...BANNER_POSITION_OPTIONS.filter(option => option.value !== "products_hero" || selectedPosition === "products_hero"),
               ]}
               control={form.control}
               name="position"
@@ -124,6 +126,7 @@ export function BannerFields({
           />
         </div>
       </section>
+      <BannerConfigFields form={form} key={selectedPosition} />
       <section>
         <h3>Lịch và trạng thái</h3>
         <div className={styles.grid}>

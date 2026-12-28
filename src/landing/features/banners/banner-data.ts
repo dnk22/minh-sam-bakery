@@ -1,5 +1,6 @@
 import { isBannerPosition, type BannerPosition } from "../../../lib/banner/positions.ts";
 
+import { normalizeBannerConfig } from "../../../lib/banner/banner-config.ts";
 import type { BannerRenderMode, LandingBanner } from "./types.ts";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -109,6 +110,7 @@ export function normalizeLandingBanner(
     isActive: value.isActive,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
+    ...(value.bannerConfig ? { bannerConfig: normalizeBannerConfig(value.position, value.bannerConfig) } : {}),
   };
 }
 
