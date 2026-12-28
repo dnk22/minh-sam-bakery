@@ -19,6 +19,9 @@ export function permitsSpaCmsSession(
   approvedOrigin = process.env.NEXT_PUBLIC_STATIC_APPROVED_ORIGIN,
 ) {
   if (override?.trim()) return false;
+  if (mode === "spa-dev") {
+    return process.env.NODE_ENV === "development" && permitsStaticSession("fixture", url, "", approvedOrigin);
+  }
   if (mode === "spa-fixture") return permitsStaticSession("fixture", url, "", approvedOrigin);
   return mode === "spa-bearer" && permitsStaticSession("verified-backend", url, "", approvedOrigin);
 }

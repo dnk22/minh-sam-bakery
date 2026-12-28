@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const nextConfig: NextConfig = {
   output: "export",
@@ -24,4 +25,26 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  const upstream = process.env.DEV_BACKEND_ORIGIN?.trim();
+  if (phase !== PHASE_DEVELOPMENT_SERVER || !upstream) return nextConfig;
+
+  const backend = new URL(upstream);
+  if (!["http:", "https:"].includes(backend.protocol) || backend.username || backend.password ||
+      backend.pathname !== "/" || backend.search || backend.hash) {
+    throw new Error("DEV_BACKEND_ORIGIN must be an HTTP(S) origin.");
+  }
+
+  return {
+    ...nextConfig,
+    output: undefined,
+    // API requests use exact paths and reject redirects in the browser transport.
+    skipTrailingSlashRedirect: true,
+    async rewrites() {
+      return [
+        { source: "/api/v1/:path*", destination: `${backend.origin}/api/v1/:path*` },
+        { source: "/uploads/:path*", destination: `${backend.origin}/uploads/:path*` },
+      ];
+    },
+  };
+}

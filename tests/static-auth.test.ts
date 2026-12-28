@@ -34,6 +34,9 @@ test("SPA bearer and checkout gates remain independent and origin-bound", () => 
   const live = { hostname: "shop.example", protocol: "https:", origin: "https://shop.example" };
   assert.equal(permitsSpaCmsSession("spa-fixture", local, ""), true);
   assert.equal(permitsSpaCmsSession("spa-fixture", live, ""), false);
+  assert.equal(permitsSpaCmsSession("spa-dev", local, ""), process.env.NODE_ENV === "development");
+  assert.equal(permitsSpaCmsSession("spa-dev", live, ""), false);
+  assert.equal(permitsSpaCmsSession("spa-dev", local, live.origin), false);
   assert.equal(permitsSpaCmsSession("fixture", local, ""), false);
   assert.equal(permitsSpaCmsSession("verified-backend", live, "", live.origin), false);
   assert.equal(permitsSpaCmsSession("spa-bearer", live, live.origin, live.origin), false);
