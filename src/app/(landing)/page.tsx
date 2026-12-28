@@ -13,8 +13,8 @@ import { getPublicLandingBanners } from "@/landing/features/banners/public-banne
 
 export default function HomePage() {
   const categories = useQuery({ queryKey: ["landing", "categories"], queryFn: ({ signal }) => getCatalogCategories(signal), staleTime: 60_000 });
-  const hero = useQuery({ queryKey: ["landing", "banners", "home_hero"], queryFn: ({ signal }) => getPublicLandingBanners("home_hero", signal) });
-  const gifting = useQuery({ queryKey: ["landing", "banners", "home_gifting"], queryFn: ({ signal }) => getPublicLandingBanners("home_gifting", signal) });
+  const hero = useQuery({ queryKey: ["landing", "banners", "home_hero"], queryFn: ({ signal }) => getPublicLandingBanners("home_hero", signal), refetchInterval: 60_000 });
+  const gifting = useQuery({ queryKey: ["landing", "banners", "home_gifting"], queryFn: ({ signal }) => getPublicLandingBanners("home_gifting", signal), refetchInterval: 60_000 });
   return (
     <main className="min-h-[calc(100vh-var(--landing-header-height))] w-full bg-surface pt-[var(--landing-header-height)]">
       <div className="flex flex-col w-full">

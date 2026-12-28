@@ -1,3 +1,4 @@
+import type { BannerConfig } from "@/lib/banner/banner-config";
 import type { BannerPosition } from "@/lib/banner/positions";
 
 export type LandingBanner = {
@@ -13,6 +14,7 @@ export type LandingBanner = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  bannerConfig?: BannerConfig;
 };
 
 export type BannerFallback = {

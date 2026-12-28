@@ -1,0 +1,5 @@
+# Banner configuration handoff
+
+FE implementation on feat/banner-config. Backend contract not deployed or verified. Add bannerConfig to create, update, CMS and public response DTOs; persist JSON object and validate by position. PATCH replaces whole config. Home hero supports opacity (.2–1), overlayOpacity (0–1), showContent; gifting/about support overlayOpacity and showCaption. Shared transition enum none/fade/slide/zoom/fade-slide, intervalMs 2000–15000, transitionDurationMs 200–2000 (0 for none). Defaults in src/lib/banner/banner-config.ts. Reject unsupported keys and deprecated new positions. No database migration or production mutations performed.
+
+Pending: full CI/browser test, CMS visual preview, exact asset localization of About and other external images (network DNS unavailable in editing environment), complete position reset and strict cross-field validation, real BE acceptance. Existing public hero.jpg and gifting.jpg reused; visual equivalence unverified. No claim of release readiness.

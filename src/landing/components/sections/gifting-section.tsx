@@ -1,3 +1,6 @@
+"use client";
+import { useState } from "react";
+import { normalizeBannerConfig } from "@/lib/banner/banner-config";
 import { BriefcaseBusiness, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/landing/components/motion/reveal";
@@ -7,11 +10,13 @@ import type { LandingBanner } from "@/landing/features/banners/types";
 import { routes } from "@/landing/lib/routes";
 
 const giftingFallback = {
-  desktopImageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuC7u8QZ6Uom86vQ1tTLd-m_UAwwSPHo670Z04ZDmhQG5twk3JOAPnWwHZMvcBymQ53ENQoU9SAL5uPCc-e1L20dFgg8vG2oMRfHvuf8XgV8QXCxN8Z42RTMt5ui_ghpoPKRiBedAZtPrGu6SgX8k2fK0Mz7ucSn2RDJtjTFKaoRvB2uLbACvcxrOAwQV-LYx2adyNTnDzk6puYjcqihF9YvNqHY2pIh1ggRcUE2NrRG4uOs4oyyUyr_",
+  desktopImageUrl: "/images/landing/gifting.jpg",
   alt: "Hộp quà Trung thu sơn mài cùng bánh và trà",
 };
 
 export function GiftingSection({ banners = [] }: { banners?: LandingBanner[] }) {
+  const [activeBanner, setActiveBanner] = useState<LandingBanner>();
+  const config = activeBanner ? normalizeBannerConfig(activeBanner.position, activeBanner.bannerConfig) : undefined;
   const hasManagedMedia = banners.length > 0;
   return (
     <section className="relative w-full flex flex-col justify-between overflow-hidden bg-primary-container px-6 py-16 text-on-primary md:px-12 lg:min-h-[calc(100vh-var(--landing-header-height))] lg:px-20">
@@ -19,12 +24,12 @@ export function GiftingSection({ banners = [] }: { banners?: LandingBanner[] }) 
       <div className="w-full max-w-7xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <Reveal className="reveal-split-left lg:col-span-6 relative order-2 lg:order-1" scale={1.015} x="var(--reveal-x)" y="var(--reveal-y)">
           <div className="relative rounded overflow-hidden shadow-2xl bg-primary">
-            <BannerMedia banners={banners} className="h-[380px] lg:h-[480px]" fallback={giftingFallback} imageClassName="h-full w-full object-cover" />
-            <div className="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-primary/95 to-transparent text-secondary-fixed md:p-6">
+            <BannerMedia onActiveBannerChange={setActiveBanner} banners={banners} className="h-[380px] lg:h-[480px]" fallback={giftingFallback} imageClassName="h-full w-full object-cover" />
+            {config?.showCaption !== false && <div style={config ? {background: `linear-gradient(to top, rgb(53 9 9 / ${config.overlayOpacity}), transparent)`} : undefined} className="pointer-events-none absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-primary/95 to-transparent text-secondary-fixed md:p-6">
               <span className="font-label-eyebrow font-semibold text-[10px] leading-4 tracking-[0.14em] uppercase block md:text-label-eyebrow md:tracking-[0.18em] lg:tracking-[0.2em]">{hasManagedMedia ? "NGHỆ THUẬT TRAO TẶNG" : "Ấn Phẩm Tri Ân"}</span>
               <p className="font-headline-sm font-semibold text-[18px] leading-[1.35] md:text-[19px] md:leading-7 lg:text-headline-sm">{hasManagedMedia ? "Quà tặng mang dấu ấn Minh Sâm" : "Hộp Quà Di Sản Đoan Viên"}</p>
               <p className="font-body-sm text-[13px] leading-5 text-secondary-fixed-dim/80 md:text-[14px] md:leading-[22px] lg:text-body-sm">{hasManagedMedia ? "Hương vị tinh tế cho những dịp sum vầy và tri ân." : "Sơn mài truyền thống, thêu tay chỉ vàng & vị bánh hoàng gia."}</p>
-            </div>
+            </div>}
           </div>
         </Reveal>
         <div className="lg:col-span-6 flex flex-col justify-center order-1 lg:order-2">

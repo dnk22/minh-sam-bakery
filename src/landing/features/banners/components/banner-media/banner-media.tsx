@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeBannerConfig } from "@/lib/banner/banner-config";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,6 +9,7 @@ import type { BannerFallback, LandingBanner } from "../../types";
 import styles from "./banner-media.module.css";
 
 type BannerMediaProps = {
+  onActiveBannerChange?: (banner: LandingBanner | undefined) => void;
   banners: LandingBanner[];
   fallback: BannerFallback;
   className?: string;
@@ -25,9 +27,10 @@ function Picture({ desktop, mobile, alt, imageClassName, eager, onError }: {
   eager?: boolean;
   onError?: () => void;
 }) {
+  const [mobileFailed, setMobileFailed] = useState(false);
   return <picture className="block h-full w-full">
-    {mobile ? <source media="(max-width: 767px)" srcSet={mobile} /> : null}
-    <img alt={alt} className={imageClassName ?? "h-full w-full object-cover"} decoding="async" fetchPriority={eager ? "high" : "auto"} loading={eager ? "eager" : "lazy"} onError={onError} src={desktop} />
+    {mobile && !mobileFailed ? <source media="(max-width: 767px)" srcSet={mobile} /> : null}
+    <img alt={alt} className={imageClassName ?? "h-full w-full object-cover"} decoding="async" fetchPriority={eager ? "high" : "auto"} loading={eager ? "eager" : "lazy"} onError={event => { if (mobile && !mobileFailed && event.currentTarget.currentSrc !== event.currentTarget.src) setMobileFailed(true); else onError?.(); }} src={desktop} />
   </picture>;
 }
 
@@ -40,7 +43,7 @@ function Media({ banner, fallback, failed, imageClassName, eager, linkMedia, onE
   linkMedia: boolean;
   onError?: () => void;
 }) {
-  const picture = <Picture
+  const picture = <Picture key={`${banner?.id ?? "fallback"}:${failed}:${banner?.updatedAt ?? ""}`}
     alt={banner && !failed ? banner.title : fallback.alt}
     desktop={banner && !failed ? banner.desktopImageUrl : fallback.desktopImageUrl}
     eager={eager}
@@ -53,7 +56,7 @@ function Media({ banner, fallback, failed, imageClassName, eager, linkMedia, onE
   return <a aria-label={banner.title} className={styles.mediaLink} href={banner.link} rel={external ? "noreferrer" : undefined} target={external ? "_blank" : undefined}>{picture}</a>;
 }
 
-export function BannerMedia({ banners, fallback, className, imageClassName, linkMedia = true, priority = false, controlsPlacement = "default" }: BannerMediaProps) {
+export function BannerMedia({ banners, fallback, className, imageClassName, linkMedia = true, priority = false, controlsPlacement = "default", onActiveBannerChange }: BannerMediaProps) {
   const mode = bannerRenderMode(banners.length);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
@@ -61,14 +64,17 @@ export function BannerMedia({ banners, fallback, className, imageClassName, link
   const touchStart = useRef<number | null>(null);
   const multiple = mode === "carousel";
   const activeIndex = activeBannerIndex(banners, selectedId);
+  const activeBanner = banners[activeIndex];
+  const activeConfig = normalizeBannerConfig(activeBanner?.position ?? "home_hero", activeBanner?.bannerConfig);
+  useEffect(() => { onActiveBannerChange?.(activeBanner); }, [activeBanner, onActiveBannerChange]);
 
   useEffect(() => {
     if (!multiple || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setSelectedId((current) => adjacentBannerId(banners, current, 1));
-    }, 6_000);
-    return () => window.clearInterval(timer);
-  }, [banners, multiple, paused]);
+    }, activeConfig.intervalMs);
+    return () => window.clearTimeout(timer);
+  }, [banners, multiple, paused, activeIndex, activeConfig.intervalMs]);
 
   const previous = () => setSelectedId((current) => adjacentBannerId(banners, current, -1));
   const next = () => setSelectedId((current) => adjacentBannerId(banners, current, 1));
@@ -107,10 +113,12 @@ export function BannerMedia({ banners, fallback, className, imageClassName, link
     role={multiple ? "region" : undefined}
   >
     {banners.map((banner, bannerIndex) => {
-      const imageKey = `${banner.id}\0${banner.desktopImageUrl}\0${banner.mobileImageUrl ?? ""}`;
+      const imageKey = `${banner.id}\0${banner.updatedAt}\0${banner.desktopImageUrl}\0${banner.mobileImageUrl ?? ""}`;
       const isActive = bannerIndex === activeIndex;
-      return <div aria-hidden={!isActive} className={`${styles.slide} ${isActive ? styles.active : ""}`} inert={!isActive} key={banner.id}>
-        <Media banner={banner} eager={priority && bannerIndex === 0} failed={failed.has(imageKey)} fallback={fallback} imageClassName={imageClassName} linkMedia={linkMedia} onError={() => markFailed(imageKey)} />
+      const config = normalizeBannerConfig(banner.position, banner.bannerConfig);
+      return <div aria-hidden={!isActive} className={`${styles.slide} ${isActive ? styles.active : ""}`} inert={!isActive} key={banner.id} data-transition={activeConfig.transition} style={{ transitionDuration: `${activeConfig.transitionDurationMs}ms` }}>
+        <div style={{height:"100%",width:"100%",opacity:config.opacity ?? 1}}><Media banner={banner} eager={priority && bannerIndex === 0} failed={failed.has(imageKey)} fallback={fallback} imageClassName={imageClassName} linkMedia={linkMedia} onError={() => markFailed(imageKey)} /></div>
+        {banner.position === "home_hero" && <div aria-hidden="true" style={{position:"absolute",inset:0,background:"var(--color-primary, #350909)",opacity:config.overlayOpacity,pointerEvents:"none"}}/>}
       </div>;
     })}
     {multiple ? <>
