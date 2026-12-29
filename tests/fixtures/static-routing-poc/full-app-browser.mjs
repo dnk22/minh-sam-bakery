@@ -66,6 +66,15 @@ try {
     const heading = name => page.getByRole("heading", { name }).first().waitFor();
     await open("/");
     await page.locator("[data-landing-theme-root]").waitFor();
+    const contact = page.locator("[data-floating-contact]");
+    await contact.getByRole("link", { name: "Chat Zalo" }).waitFor();
+    assert.equal(await contact.getByRole("link", { name: "Facebook" }).getAttribute("href"), "https://www.facebook.com/minhsambakery.vn");
+    assert.equal(await contact.getByRole("link", { name: "Chat Zalo" }).getAttribute("href"), "https://zalo.me/0913561988");
+    await contact.getByRole("button", { name: "Thu gọn liên hệ" }).click();
+    assert.equal(await contact.getByRole("button", { name: "Mở kênh liên hệ" }).getAttribute("aria-expanded"), "false");
+    await contact.getByRole("button", { name: "Mở kênh liên hệ" }).click();
+    await contact.getByRole("link", { name: "Chat Zalo" }).waitFor();
+    report(`Floating contact default open, links and toggle ${viewport.width}px`);
     await page.waitForFunction(() => window.bakeryPolicyReports.some(rule => rule.startsWith("script-src")));
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await open(category);
