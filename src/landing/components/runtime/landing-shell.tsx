@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { publicApi } from "@/lib/api/browser-public";
+import { FloatingContact } from "@/landing/components/floating-contact/floating-contact";
 import { LandingFooter } from "@/landing/components/layout/landing-footer";
 import { LandingHeader } from "@/landing/components/layout/landing-header";
 import { LandingPageLoading } from "@/landing/components/loading/landing-page-loading";
@@ -41,6 +42,7 @@ export function LandingShell({ children }: { children: ReactNode }) {
         <LandingHeader categories={categories.data ?? []} />
         {children}
         <LandingFooter />
+        <FloatingContact />
         <LandingNotifications />
         <LandingPageLoading />
       </CartHydration>
